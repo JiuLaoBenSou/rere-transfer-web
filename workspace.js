@@ -1,35 +1,41 @@
-import {UsageReporter} from './usage.js?v=position1';
-import {drawQR} from './vendor/reference/qr.js?v=position1';
-import {t,initPage,getLanguage} from './i18n.js?v=position1';
+import {UsageReporter} from './usage.js?v=nearby1';
+import {drawQR} from './vendor/reference/qr.js?v=nearby1';
+import {t,initPage,getLanguage} from './i18n.js?v=nearby1';
 // Codex / 2026-10-25. Local controller. File/text bytes use the DataChannel only.
-import { TransferSession, MAX_FILE } from './transfer.js?v=position1';
-import { TransferRate, formatRate } from './transfer-rate.js?v=position1';
-import { ReceiverStore } from './receiver-store.js?v=position1';
-import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=position1';
-import { GroupLink } from './group-link.js?v=position1';
-import { RoomTransfers } from './room-transfers.js?v=position1';
-import { createTransferMark } from './transfer-mark.js?v=position1';
-import { apiURL, inviteURL, readInvite } from './app-config.js?v=position1';
-import { deviceLabel, DeviceProfile } from './device-profile.js?v=position1';
-import { RoomChat } from './room-chat.js?v=position1';
-import { RoomFiles } from './room-files.js?v=position1';
-import { randomId } from './id.js?v=position1';
+import { TransferSession, MAX_FILE } from './transfer.js?v=nearby1';
+import { TransferRate, formatRate } from './transfer-rate.js?v=nearby1';
+import { ReceiverStore } from './receiver-store.js?v=nearby1';
+import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=nearby1';
+import { GroupLink } from './group-link.js?v=nearby1';
+import { RoomTransfers } from './room-transfers.js?v=nearby1';
+import { createTransferMark } from './transfer-mark.js?v=nearby1';
+import { apiURL, inviteURL, readInvite } from './app-config.js?v=nearby1';
+import { deviceLabel, DeviceProfile } from './device-profile.js?v=nearby1';
+import { RoomChat } from './room-chat.js?v=nearby1';
+import { RoomFiles } from './room-files.js?v=nearby1';
+import { randomId } from './id.js?v=nearby1';
+import { imageType, imageAsPng, copyImage } from './image-preview.js?v=nearby1';
+import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=nearby1';
+import { NearbyClient, DeviceTrust, MAX_SAVED } from './nearby.js?v=nearby1';
 initPage();
 const $ = selector => document.querySelector(selector);
 // Internal tools are opt-in; ordinary invitations never carry this flag.
 const debugMode = new URL(location.href).searchParams.get('debug') === '1';
 $('#copy-diagnostics').hidden = !debugMode;
 const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
-$('#network-note').textContent = loopback ? t('当前是本机预览，其他设备无法访问此地址。') : t('手机和电脑连接同一局域网，用配对码或扫码加入同一房间；网络隔离可能阻止直连。');
 $('#qr-note').textContent = loopback ? t('当前二维码仅供本机预览，手机无法访问。') : t('用同一局域网下的手机扫码。请保持电脑上的页面打开。');
-$('#invite-label').textContent = loopback ? t('在本机另一个浏览器窗口打开此链接') : t('在另一台设备打开此链接，或用手机扫码');
 const store = new ReceiverStore();
 const profile = new DeviceProfile();
-const state = { room: null, link: null, session: null, chat: null, history: null, chatBusy: false, connected: false, busy: false, roomBusy: false, files: [], autoSendPending: false, urls: new Map(), receivedHashes: new Set(), qrUrl: null, stopQueue: false, remote: null, chatQueue: [], currentChat: null, unread: 0 };
+const state = { room: null, link: null, session: null, chat: null, history: null, chatBusy: false, connected: false, busy: false, roomBusy: false, files: [], autoSendPending: false, urls: new Map(), receivedHashes: new Set(), qrUrl: null, stopQueue: false, remote: null, chatQueue: [], currentChat: null };
+const nearby = new NearbyClient(profile.storage, renderNearby);
+const trust = new DeviceTrust(nearby, (id, message) => state.chat?.sendControl(id, message), renderTrust);
+const attempts = new Map();
+let nearbyAction = false, discoveryStatus = '', nearbyView = '', trustView = '';
 window.canChangeLanguage = () => !state.busy && !state.session?.incoming;
 const ROOM_CACHE = 'rere-room-v1';
 const targets = new Set(), deviceResults = new Map(), knownPeers = new Set();
 const sendRates = new Map(), receiveRates = new Map();
+const previewUrls = new Set();
 function renderRates() {
   $('#send-rates').replaceChildren(...[...sendRates.values()].map(entry => {
     const value = entry.meter.snapshot();
@@ -62,6 +68,14 @@ function connection(label, connected = false, failed = false) {
   $('#connection-label').classList.toggle('connected', connected); $('#connection-label').classList.toggle('failed', failed); controls();
 }
 let autoSendScheduled = false;
+function reconnectNeeded() {
+  if (!state.room) return false;
+  if (!state.room.group) return !state.connected;
+  return (state.link?.members || []).some(peer => {
+    const edge = state.link.edges.get(peer.peerId);
+    return !edge?.connected || (edge.room.chat && edge.chatChannel?.readyState !== 'open');
+  });
+}
 function fileRecipientsReady() {
   if (!state.connected || !state.session) return false;
   // An unavailable peer must not hold up delivery to other selected devices.
@@ -85,18 +99,21 @@ function controls() {
   $('#retry-files').disabled = !fileRecipientsReady() || state.busy;
   const chatReady = state.room?.group ? !!state.chat?.connected.length : state.connected && !state.busy;
   $('#send-text').disabled = !chatReady || !$('#text-draft').value.trim().length || state.chatQueue.length >= 20;
-  $('#files').disabled = state.busy; $('#clear-files').disabled = state.busy; $('#text-draft').disabled = false;
+  $('#choose-file').disabled = $('#files').disabled = state.busy; $('#clear-files').disabled = state.busy;
   $('#cancel-send').hidden = !state.busy; $('#language-select').disabled = state.busy || !!state.session?.incoming;
-  $('#reconnect').disabled = !state.room || (state.room.group ? !(state.link?.members || []).some(p => { const edge=state.link.edges.get(p.peerId); return !edge?.connected || (edge.room.chat && edge.chatChannel?.readyState !== 'open'); }) : state.connected);
+  $('#reconnect').hidden = $('#reconnect').disabled = !reconnectNeeded();
   document.querySelectorAll('.device-row input').forEach(input => { input.disabled = state.busy; });
   const pending = state.files.some(item => item.status !== 'done');
+  const selectedPeers = (state.link?.members || []).filter(peer => targets.has(peer.peerId));
+  $('#file-recipients').textContent = selectedPeers.length ? selectedPeers.map(peer => peer.label).join(' · ') : t('请选择接收设备');
+  $('#file-send-hint').hidden = !state.files.length || (state.busy && !state.room);
   $('#file-send-hint').textContent = state.busy ? t('文件传输中，可随时停止。')
     : pending && !state.autoSendPending ? t('未完成的文件请点击「重试未完成」。')
     : !state.room ? t('请先创建或加入房间；已选文件将在连接后自动发送。')
     : state.room.group && !targets.size ? t('请勾选接收设备；已选文件将在连接后自动发送。')
     : !fileRecipientsReady() ? t('等待所选设备连接；连接后自动发送已选文件。')
-    : !state.files.length ? t('拖入或选择文件，自动发送给勾选的设备。')
-    : pending ? t('即将自动发送…') : t('已发送完成。重新选择文件可再次发送。');
+    : pending ? t('即将自动发送…') : '';
+  if (!$('#file-send-hint').textContent) $('#file-send-hint').hidden = true;
   $('#text-send-hint').textContent = !chatReady ? (state.room ? t('等待连接…') : t('连接另一台设备，开始聊天。')) : t('Enter 发送 · Shift+Enter 换行');
   scheduleAutoSend();
 }
@@ -106,7 +123,147 @@ async function api(route, { method = 'GET', data, auth = true, keepalive = false
   return response;
 }
 function textElement(tag, text, className) { const node = document.createElement(tag); node.textContent = text; if (className) node.className = className; return node; }
+function actionButton(label, handler, style = 'quiet') {
+  const button = textElement('button', label, style); button.type = 'button'; button.addEventListener('click', handler); return button;
+}
+function discoveryName(peer) { return t(peer.kind) + ' · ' + peer.suffix; }
+function beginDiscovery() { if (window.RTCPeerConnection && isSecureContext) nearby.start(); }
+async function discoveryOperation(task) {
+  if (nearbyAction || state.room || state.roomBusy) return;
+  nearbyAction = true; discoveryStatus = '';
+  renderNearby();
+  try { await task(); }
+  catch (failure) { discoveryStatus = t(failure.message); }
+  finally { nearbyAction = false; renderNearby(); nearby.refresh(); }
+}
+function approveDiscovery(invite) {
+  return discoveryOperation(() => roomAction(async () => {
+    const { room } = await nearby.request('approve', { scope:invite.scope, requestId:invite.requestId, label:profile.joinData().label });
+    await enter(room, invite.scope);
+  }));
+}
+function joinDiscoveredRoom(invite) {
+  return discoveryOperation(() => roomAction(async () => {
+    const room = await (await api('/api/groups/' + invite.roomId + '/join', {method:'POST',data:profile.joinData(invite.roomId),auth:false})).json();
+    await nearby.request('consume', {scope:invite.scope,requestId:invite.requestId}).catch(() => {});
+    await enter(room, invite.scope);
+  }));
+}
+function renderNearby() {
+  const panel = $('#nearby-panel');
+  panel.hidden = !nearby.active || !!state.room;
+  if (panel.hidden) { nearbyView = ''; return; }
+  const incoming = [], ready = [], rows = [], seen = new Set();
+  const scopes = nearby.snapshots.filter(snapshot => snapshot.scope === 'nearby' ? !nearby.hidden : nearby.contacts.has(snapshot.scope));
+  const currentScopes = new Map(scopes.map(snapshot => [snapshot.scope, snapshot]));
+  for (const [key, contact] of nearby.contacts) {
+    const current = currentScopes.get(key)?.peers[0];
+    if (current) seen.add(current.id);
+    rows.push({scope:key, name:deviceLabel(contact), peer:current});
+  }
+  for (const snapshot of scopes) {
+    incoming.push(...snapshot.incoming.map(invite => ({scope:snapshot.scope,...invite})));
+    ready.push(...snapshot.ready.map(invite => ({scope:snapshot.scope,...invite})));
+    if (snapshot.scope === 'nearby' && !nearby.hidden) {
+      for (const peer of snapshot.peers) if (!seen.has(peer.id)) rows.push({scope:'nearby',name:discoveryName(peer),peer});
+    }
+  }
+  const old = Date.now() - 60000;
+  for (const [id, at] of attempts) if (at < old) attempts.delete(id);
+  if (!nearbyAction && !state.roomBusy) {
+    const completed = ready.find(invite => !attempts.has(invite.requestId));
+    const trusted = incoming.find(invite => nearby.contacts.has(invite.scope) && !attempts.has(invite.requestId));
+    if (completed || trusted) {
+      const invite = completed || trusted;
+      attempts.set(invite.requestId, Date.now());
+      if (completed) joinDiscoveredRoom(invite); else approveDiscovery(invite);
+      return;
+    }
+  }
+  const busy = nearbyAction || state.roomBusy;
+  const outgoing = scopes.flatMap(snapshot => snapshot.outgoing);
+  const status = discoveryStatus || (outgoing.some(invite => ['waiting','preparing'].includes(invite.state)) ? t('等待对方接受…')
+    : outgoing.some(invite => invite.state === 'declined') ? t('对方拒绝了连接请求。')
+    : nearby.error || (!rows.length && nearby.suffix) ? t('如果找不到设备，可以扫码或输入配对码。') : '');
+  const key = JSON.stringify([rows, incoming, outgoing, nearby.hidden, nearby.suffix, status, busy]);
+  if (key === nearbyView) return;
+  nearbyView = key;
+  $('#nearby-self').textContent = nearby.suffix ? t('本机 ') + nearby.suffix : '';
+  const visibility = $('#nearby-visibility');
+  visibility.textContent = nearby.hidden ? t('开启附近发现') : t('关闭附近发现');
+  visibility.setAttribute('aria-pressed', String(nearby.hidden));
+  $('#nearby-status').textContent = status;
+  $('#nearby-list').replaceChildren(...rows.map(({scope,name,peer}) => {
+    const row = textElement('div', '', 'nearby-device');
+    const connect = actionButton(name, () => discoveryOperation(async () => {
+      await nearby.request('invite', { scope, target:peer.id });
+    }), 'secondary nearby-connect');
+    connect.disabled = !peer || busy || outgoing.some(invite => ['waiting','preparing','ready'].includes(invite.state));
+    if (peer) connect.dataset.nearby = scope === 'nearby' ? 'local' : 'remembered';
+    row.append(connect);
+    if (scope !== 'nearby') {
+      row.append(textElement('small', peer ? t('已记住') : t('暂时离线')),
+        actionButton(t('忘记设备'), () => nearby.forget(scope)));
+    }
+    return row;
+  }));
+  $('#nearby-incoming').replaceChildren(...incoming.map(invite => {
+    const row = textElement('div', '', 'nearby-request');
+    const name = nearby.contacts.has(invite.scope) ? deviceLabel(nearby.contacts.get(invite.scope)) : discoveryName(invite);
+    const accept = actionButton(t('接受'), () => approveDiscovery(invite), 'primary');
+    const reject = actionButton(t('拒绝'), () => discoveryOperation(() => nearby.request('decline', {scope:invite.scope,requestId:invite.requestId})));
+    accept.disabled = reject.disabled = busy;
+    row.append(textElement('span', t('{{device}} 请求连接', {device:name})), accept, reject);
+    return row;
+  }));
+}
+$('#nearby-visibility').addEventListener('click', () => nearby.setHidden(!nearby.hidden));
+function rememberablePeers() {
+  return (state.link?.members || []).filter(peer => peer.features?.includes('remember-v1') && state.chat?.connected.includes(peer.peerId));
+}
+function renderTrust() {
+  const panel = $('#remember-panel');
+  const peers = rememberablePeers().map(peer => ({peer, id:peer.peerId, saved:trust.saved.has(peer.peerId), incoming:trust.incoming.has(peer.peerId), outgoing:trust.outgoing.has(peer.peerId)}));
+  const key = JSON.stringify([peers,nearby.contacts.size]);
+  if (key === trustView) return;
+  trustView = key; panel.hidden = !peers.length;
+  panel.replaceChildren(...peers.map(({peer,id,saved,incoming,outgoing}) => {
+    const row = textElement('div', '', 'nearby-device');
+    const name = deviceLabel(peer);
+    if (incoming) {
+      const accept = actionButton(t('记住设备'), () => trust.respond(id, peer, true), 'secondary');
+      accept.dataset.remember = 'accept';
+      row.append(textElement('span', t('{{device}} 想记住这台设备', {device:name})), accept, actionButton(t('忽略'), () => trust.respond(id, peer, false)));
+    } else if (saved) row.append(textElement('small', t('已记住 {{device}}', {device:name})));
+    else if (outgoing) row.append(textElement('small', t('等待对方同意记住设备…')));
+    else if (nearby.contacts.size < MAX_SAVED) {
+      const button = actionButton(t('记住 {{device}}', {device:name}), () => trust.offer(id));
+      button.dataset.remember = 'offer'; row.append(button);
+    }
+    return row;
+  }));
+  panel.hidden = !panel.textContent.trim();
+}
+function updateConversation() { $('#chat-empty').hidden = !!$('#chat-log').childElementCount; }
+function keepConversationAtEnd() {
+  const log = $('#chat-log');
+  const following = log.scrollHeight - log.clientHeight - log.scrollTop < 48;
+  return () => { if (following) log.scrollTop = log.scrollHeight; };
+}
+function addToConversation(item, at = Date.now(), id = '', follow = false) {
+  const log = $('#chat-log');
+  const nearEnd = log.scrollHeight - log.clientHeight - log.scrollTop < 48;
+  item.dataset.at = at; item.dataset.message = id;
+  const later = [...log.children].find(node => Number(node.dataset.at) > at || (Number(node.dataset.at) === at && node.dataset.message > id));
+  log.insertBefore(item, later || null);
+  // Keep all download and retry controls available, even in long conversations.
+  const messages = log.querySelectorAll('[data-kind="text"]');
+  if (messages.length > 200) messages[0].remove();
+  updateConversation();
+  if (follow || nearEnd) log.scrollTop = log.scrollHeight;
+}
 function renderFiles() {
+  const follow = keepConversationAtEnd();
   $('#file-list').replaceChildren();
   const labels = { pending: t('待发送'), sending: t('发送中'), done: t('已接收 ✓'), failed: t('未完成'), cancelled: t('已停止') };
   for (const item of state.files) {
@@ -115,30 +272,59 @@ function renderFiles() {
     li.append(title, textElement('span', formatBytes(item.file.size) + ' · ' + labels[item.status], 'file-state')); $('#file-list').append(li);
   }
   const done = state.files.filter(item => item.status === 'done').length;
-  $('#queue-summary').textContent = state.files.length ? done + ' / ' + state.files.length + t(' 个文件已接收') : '';
-  $('#file-actions').hidden = !state.files.length; controls();
+  $('#queue-summary').textContent = state.files.length > 1 ? done + ' / ' + state.files.length + t(' 个文件已接收') : '';
+  $('#file-actions').hidden = !state.files.some(item => item.status !== 'done'); controls();
+  follow();
 }
 function selected(files) {
   if (state.busy) return;
-  $('.send-feedback').hidden = true; $('#send-status').textContent = ''; $('#send-progress').value = 0;
   const list = Array.from(files);
-  state.autoSendPending = false; state.files = []; renderFiles();
   if (list.length > 20) { error(t('一次最多选择 20 个文件。')); return; }
   if (list.some(file => file.size > MAX_FILE)) { error(t('单文件超过本版 2 GiB 上限，请选择较小的文件。')); return; }
+  const batch = $('#file-panel');
+  const sent = [...$('#file-list').children].filter(node => node.dataset.status === 'done');
+  if (sent.length && batch.parentElement === $('#chat-log')) {
+    const archive = textElement('article', '', batch.className);
+    archive.dataset.at = batch.dataset.at; archive.dataset.message = batch.dataset.message;
+    const entries = textElement('ul', '', 'file-list'); entries.append(...sent);
+    archive.append(textElement('div', t('我'), 'chat-meta'), entries); batch.before(archive);
+  }
+  $('#transfer-staging').append(batch);
+  $('.send-feedback').hidden = true; $('#send-status').textContent = ''; $('#send-progress').value = 0;
   error(); state.files = list.map(file => ({ file, status: 'pending' })); state.autoSendPending = list.length > 0; renderFiles();
+  if (list.length) addToConversation(batch, Date.now(), '', true);
+  else updateConversation();
 }
+$('#choose-file').addEventListener('click', () => $('#files').click());
 $('#files').addEventListener('change', () => {
   const files = Array.from($('#files').files);
   // Native pickers otherwise omit change when the identical file is selected again.
   $('#files').value = ''; selected(files);
 });
 $('#clear-files').addEventListener('click', () => { $('#files').value = ''; selected([]); });
-for (const type of ['dragenter', 'dragover']) $('#drop-zone').addEventListener(type, event => { event.preventDefault(); if (!state.busy) $('#drop-zone').classList.add('drag-over'); });
-for (const type of ['dragleave', 'drop']) $('#drop-zone').addEventListener(type, event => { event.preventDefault(); $('#drop-zone').classList.remove('drag-over'); if (type === 'drop') selected(event.dataTransfer.files); });
+const dropZone = $('#drop-zone');
+for (const type of ['dragenter', 'dragover']) dropZone.addEventListener(type, event => {
+  if (!event.dataTransfer?.types.includes('Files')) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = state.busy ? 'none' : 'copy';
+  if (!state.busy) dropZone.classList.add('drag-over');
+});
+dropZone.addEventListener('dragleave', event => {
+  if (!dropZone.contains(event.relatedTarget)) dropZone.classList.remove('drag-over');
+});
+dropZone.addEventListener('drop', event => {
+  dropZone.classList.remove('drag-over');
+  if (!event.dataTransfer?.files.length) return;
+  event.preventDefault(); selected(event.dataTransfer.files);
+});
 $('#text-draft').addEventListener('input', () => { $('#text-count').textContent = $('#text-draft').value.length.toLocaleString('zh-CN') + ' / 20,000'; controls(); });
-$('#clear-text').addEventListener('click', () => { $('#text-draft').value = ''; $('#text-draft').dispatchEvent(new Event('input')); });
 $('#text-draft').addEventListener('keydown', event => { if (!event.isComposing && event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); $('#send-text').click(); } });
-function sendStatus(message) { $('.send-feedback').hidden = false; $('#send-status').textContent = message; if (!message.startsWith(t('正在发送 '))) transferMark.reset(); }
+function sendStatus(message) {
+  const follow = keepConversationAtEnd();
+  $('.send-feedback').hidden = false; $('#send-status').textContent = message;
+  if (!message.startsWith(t('正在发送 '))) { transferMark.reset(); $('#send-progress').hidden = true; }
+  follow();
+}
 async function sending(task) {
   if (!state.connected || !state.session || state.busy) return;
   const session = state.session; state.busy = true; state.stopQueue = false; controls(); $('#send-progress').value = 0; $('#send-progress').hidden = true;
@@ -168,18 +354,16 @@ function sendQueue() {
 }
 $('#retry-files').addEventListener('click', sendQueue);
 function chatBubble(text, mine = false, sender = t('对方'), message = {}) {
-  $('#chat-empty').hidden = true;
   const item = document.createElement('article'); item.className = 'chat-message ' + (mine ? 'chat-mine' : 'chat-remote');
-  item.dataset.at = message.at || Date.now(); item.dataset.message = message.id || '';
+  item.dataset.kind = 'text';
+  const at = message.at || Date.now();
   const meta = textElement('div', mine ? t('我') : sender, 'chat-meta');
-  const time = textElement('time', new Date(Number(item.dataset.at)).toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })); meta.append(time);
+  const time = textElement('time', new Date(at).toLocaleTimeString(getLanguage(), { hour: '2-digit', minute: '2-digit' })); meta.append(time);
   item.append(meta, textElement('pre', text, 'received-text'));
   if (mine && !message.historical) item.append(textElement('span', t('等待发送'), 'chat-status'));
   else { const copy = textElement('button', t('复制文字'), 'quiet'); copy.addEventListener('click', () => copyText(text, copy)); item.append(copy); }
   if (message.historical) item.append(textElement('span', t('历史消息'), 'chat-history-label'));
-  const following = [...$('#chat-log').children].find(node => Number(node.dataset.at) > Number(item.dataset.at) || (node.dataset.at === item.dataset.at && node.dataset.message > item.dataset.message));
-  $('#chat-log').insertBefore(item, following || null); while ($('#chat-log').children.length > 200) $('#chat-log').firstElementChild.remove();
-  $('#chat-log').scrollTop = $('#chat-log').scrollHeight;
+  addToConversation(item, at, message.id || '', mine && !message.historical);
   return item;
 }
 async function pumpChat() {
@@ -198,9 +382,12 @@ $('#send-text').addEventListener('click', () => {
 });
 $('#cancel-send').addEventListener('click', () => { state.stopQueue = true; state.session?.cancel(); });
 function inboxNode(id) { return document.getElementById('received-' + id); }
-const inboxPane = $('.inbox-pane'), fileNotice = $('#file-unread');
+const fileNotice = $('#file-unread');
+let noticedFile;
 function renderRoomFiles() {
-  const files=state.history?.list()||[]; if($('#room-files').hidden&&files.some(file=>!file.local))$('#room-files').open=true; $('#room-files').hidden=!files.length;
+  const files = state.history?.list() || [];
+  $('#room-files').hidden = !files.length && !document.querySelector('.received-item');
+  $('#room-files-note').hidden = !files.length;
   $('#room-file-list').replaceChildren(...files.map(file=>{
     const row=textElement('article','','room-file');row.dataset.file=file.id;
     const author=file.from===state.room?.peerId?deviceLabel(state.room):state.link?.members.find(peer=>peer.peerId===file.from)?.label;
@@ -219,29 +406,83 @@ async function serveRoomFile(file, peerId) {
   finally{if(state.session===session){state.busy=false;controls();pumpChat();}}
 }
 const receivingHashes=new Map();
-function notifyInbox(message) {
-  const rect = inboxPane.getBoundingClientRect();
+const fileVisibility = new IntersectionObserver(entries => {
+  if (entries.some(entry => entry.target === noticedFile && entry.isIntersecting)) fileNotice.hidden = true;
+}, { threshold: .25 });
+function notifyInbox(item, message) {
+  fileVisibility.disconnect();
+  noticedFile = item;
   fileNotice.textContent = message;
-  fileNotice.hidden = rect.top >= 0 && rect.top < window.innerHeight - 80;
+  fileNotice.hidden = false;
+  fileVisibility.observe(item);
 }
 fileNotice.addEventListener('click', () => {
-  inboxPane.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  $('#inbox-list').scrollTop = 0;
-  $('#inbox-heading').focus({ preventScroll: true });
+  if (!noticedFile?.isConnected) return;
+  noticedFile.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  noticedFile.focus({ preventScroll: true });
   fileNotice.hidden = true;
 });
-new IntersectionObserver(entries => {
-  if (entries.some(entry => entry.isIntersecting && entry.intersectionRect.height >= 80)) fileNotice.hidden = true;
-}, { threshold: [0, .25, .5, 1] }).observe(inboxPane);
-function newInboxItem(id) { $('#inbox-empty').hidden = true; const item = document.createElement('article'); item.id = 'received-' + id; item.className = 'received-item'; $('#inbox-list').prepend(item); $('#clear-inbox').hidden = false; return item; }
+function newInboxItem(id) {
+  const item = textElement('article', '', 'chat-message chat-remote file-bubble received-item');
+  item.id = 'received-' + id; item.tabIndex = -1;
+  $('#clear-inbox').hidden = false; addToConversation(item, Date.now(), id); renderRoomFiles();
+  return item;
+}
+async function showReceivedImage(item, result, download) {
+  const type = await imageType(result.blob);
+  if (!type || !item.isConnected || !state.urls.has(result.id)) return;
+  const blob = result.blob.slice(0, result.blob.size, type);
+  const url = URL.createObjectURL(blob);
+  previewUrls.add(url);
+  const card = textElement('div', '', 'image-attachment');
+  const picture = document.createElement('img');
+  picture.alt = result.name; picture.loading = 'lazy'; picture.decoding = 'async';
+  const preview = textElement('button', '', 'image-preview'); preview.type = 'button';
+  preview.setAttribute('aria-label', t('查看图片') + ' · ' + result.name);
+  preview.append(picture);
+  preview.addEventListener('click', () => {
+    $('#image-dialog img').src = url; $('#image-dialog img').alt = result.name;
+    $('#image-dialog h2').textContent = result.name;
+    $('#image-dialog').showModal();
+  });
+  const actions = textElement('div', '', 'image-actions');
+  const copy = textElement('button', t('复制图片'), 'secondary copy-image');
+  const feedback = textElement('span', '', 'image-feedback'); feedback.setAttribute('role', 'status');
+  copy.hidden = !nativeImageCopyAvailable() && (!navigator.clipboard?.write || !window.ClipboardItem);
+  copy.addEventListener('click', async () => {
+    copy.disabled = true;
+    try {
+      if (nativeImageCopyAvailable()) await copyNativeImage(await imageAsPng(picture, blob));
+      else await copyImage(picture, blob);
+      feedback.textContent = t('已复制');
+    }
+    catch { feedback.textContent = t('无法复制图片，请下载原图。'); }
+    finally { copy.disabled = false; }
+  });
+  const follow = keepConversationAtEnd();
+  actions.append(copy, feedback);
+  download.before(card); actions.insertBefore(download, feedback); card.append(preview, actions);
+  picture.addEventListener('error', () => {
+    card.before(download); card.remove(); previewUrls.delete(url); URL.revokeObjectURL(url);
+  }, { once: true });
+  picture.src = url;
+  follow();
+}
+$('#image-dialog').addEventListener('close', () => $('#image-dialog img').removeAttribute('src'));
+function releasePreviews() {
+  $('#image-dialog').close();
+  for (const url of previewUrls) URL.revokeObjectURL(url);
+  previewUrls.clear();
+}
 function onOffer(meta, receivingSession = state.session, peer) {
   if (meta.kind === 'text') return;
   receivingHashes.set(meta.id,meta.hash);state.history?.receiving(meta.hash);
-  notifyInbox(t('正在接收文件 · 查看收件箱'));
+  const follow = keepConversationAtEnd();
   const session = receivingSession, item = newInboxItem(meta.id);
-  item.append(textElement('h3', meta.name), textElement('p', formatBytes(meta.size) + t(' · 正在自动接收…')), ...(peer ? [textElement('span', t('来自 ') + peer.label, 'receipt')] : []));
+  item.append(textElement('div', peer?.label || t('对方'), 'chat-meta'), textElement('h3', meta.name), textElement('p', formatBytes(meta.size) + t(' · 正在自动接收…')));
   const stop = textElement('button', t('停止接收'), 'quiet stop-receive');
   stop.addEventListener('click', () => { if (session.incoming?.id === meta.id) session.failIncoming(t('你已停止接收。')); }); item.append(stop);
+  follow(); notifyInbox(item, t('正在接收文件'));
 }
 function onReceived(result) {
   const receivedRate = receiveRates.get(result.id)?.meter.finish(); receiveRates.delete(result.id);
@@ -249,26 +490,22 @@ function onReceived(result) {
   if (result.kind === 'text') {
     chatBubble(result.text, false, result.sender || t('对方'));
     result.release().catch(error => error.message);
-    if ($('#text-panel').hidden) { state.unread++; $('#chat-unread').textContent = t('收到 ') + state.unread + t(' 条新消息 · 查看聊天'); $('#chat-unread').hidden = false; }
     capacity(); return;
   }
+  const follow = keepConversationAtEnd();
   transferMark.reset(); const item = inboxNode(result.id) || newInboxItem(result.id); item.replaceChildren();
-  notifyInbox(t('收到文件 · 查看收件箱'));
-  item.append(textElement('h3', result.kind === 'text' ? t('文字与代码') : result.name));
-  if (result.sender) item.append(textElement('span', t('来自 ') + result.sender, 'receipt'));
-  if (result.kind === 'file') {
-    receivingHashes.delete(result.id);state.receivedHashes.add(result.hash);
-    state.history?.addLocal({id:result.hash,name:result.name,size:result.size,from:result.senderId||state.room.peerId,label:result.sender||deviceLabel(state.room),at:Date.now()},result.blob);
-    const url = URL.createObjectURL(result.blob); state.urls.set(result.id, url);
-    const link = textElement('a', t('下载文件'), 'button primary download-file'); link.href = url; link.download = result.name; item.append(link);
-    item.append(textElement('p', t('接收完成，请下载保存。')));
-  } else {
-    item.append(textElement('pre', result.text, 'received-text')); const copy = textElement('button', t('复制文字'), 'secondary'); copy.addEventListener('click', () => copyText(result.text, copy)); item.append(copy);
-  }
+  item.append(textElement('div', result.sender || t('对方'), 'chat-meta'), textElement('h3', result.name));
+  receivingHashes.delete(result.id);state.receivedHashes.add(result.hash);
+  state.history?.addLocal({id:result.hash,name:result.name,size:result.size,from:result.senderId||state.room.peerId,label:result.sender||deviceLabel(state.room),at:Date.now()},result.blob);
+  const url = URL.createObjectURL(result.blob); state.urls.set(result.id, url);
+  const link = textElement('a', t('下载文件'), 'button primary download-file'); link.href = url; link.download = result.name;
+  useNativeDownload(link, result.blob); item.append(link);
   item.append(textElement('p', formatBytes(result.size) + t(' · SHA-256 已校验') + (receivedRate ? t(' · 平均 ') + formatRate(receivedRate.average) + ' · ' + receivedRate.elapsed.toFixed(1) + t(' 秒') : ''), 'receipt')); capacity();
+  showReceivedImage(item, result, link).catch(() => {});
+  follow(); notifyInbox(item, t('收到文件'));
 }
 function capacity() {
-  $('#capacity-note').textContent = t('本机接收：') + (store.mode === 'disk' ? t('临时磁盘模式') : t('内存模式')) + t(' · 单文件最多 ') + formatBytes(store.maxFile) + t(' · 收件箱 ') + formatBytes(store.retained) + ' / ' + formatBytes(store.maxInbox) + t('，最多 20 条。') + (state.remote ? t(' 对方单文件上限 ') + formatBytes(state.remote.maxFile) + '。' : '');
+  $('#capacity-note').textContent = t('本机接收：') + (store.mode === 'disk' ? t('临时磁盘模式') : t('内存模式')) + t(' · 单文件最多 ') + formatBytes(store.maxFile) + t(' · 已接收文件 ') + formatBytes(store.retained) + ' / ' + formatBytes(store.maxInbox) + t('，最多 20 条。') + (state.remote ? t(' 对方单文件上限 ') + formatBytes(state.remote.maxFile) + '。' : '');
 }
 store.ready.then(capacity);
 async function clearInbox() {
@@ -277,9 +514,11 @@ async function clearInbox() {
   $('#clear-inbox').disabled = true;
   try {
     for (const url of state.urls.values()) URL.revokeObjectURL(url); state.urls.clear();
+    releasePreviews();
     await store.clear(); state.session?.receipts.clear();
-    for(const id of state.receivedHashes)state.history?.dropLocal(id);state.receivedHashes.clear();renderRoomFiles();
-    $('#inbox-list').replaceChildren(); $('#inbox-empty').hidden = false; $('#clear-inbox').hidden = true; fileNotice.hidden = true; capacity();
+    for(const id of state.receivedHashes)state.history?.dropLocal(id);state.receivedHashes.clear();
+    document.querySelectorAll('.received-item').forEach(item => item.remove());
+    updateConversation(); renderRoomFiles(); $('#clear-inbox').hidden = true; fileNotice.hidden = true; fileVisibility.disconnect(); capacity();
   } catch (e) { error(t('临时存储清理失败：') + e.message); }
   finally { $('#clear-inbox').disabled = false; }
 }
@@ -309,7 +548,7 @@ function createSession(peer) {
 }
 function renderDevices(peers = state.link?.members || [], edges = state.link?.edges || new Map()) {
   if (!state.room?.group) return;
-  $('#devices-panel').hidden = false; $('#self-device').textContent = deviceLabel(state.room) + ' · ' + (state.room.kind || t('浏览器')) + t('（本机）');
+  $('#devices-panel').hidden = !peers.length; $('#self-device').textContent = deviceLabel(state.room) + ' · ' + (state.room.kind || t('浏览器')) + t('（本机）');
   $('#device-count').textContent = (peers.length + 1) + t(' / 6 台设备');
   const live = new Set(peers.map(p => p.peerId)); for (const id of targets) if (!live.has(id)) targets.delete(id);
   const expanded = new Set([...$('#device-list').querySelectorAll('details[open]')].map(node => node.dataset.peer));
@@ -340,23 +579,45 @@ function renderDevices(peers = state.link?.members || [], edges = state.link?.ed
   const retrying = peers.some(peer=>{const edge=edges.get(peer.peerId);return edge?.pc&&edge.failedPeer===edge.pc;});
   connection(connected ? t('已直连 {{count}} 台设备', {count:connected}) : blocked ? t('直连未成功') : retrying ? t('正在重新连接…') : peers.length ? t('正在直连…') : t('等待设备加入'), connected > 0, !connected && blocked);
   $('#connection-detail').textContent = '';
-  $('#reconnect').disabled = !peers.some(p => { const edge=edges.get(p.peerId); return !edge?.connected || (edge.room.chat && edge.chatChannel?.readyState !== 'open'); });
   if (!connected && peers.length && [...edges.values()].some(edge => edge.blocked)) $('#signal-note').textContent = t('暂时未能连接，请稍后重试。');
 }
-async function enter(room) {
+async function enter(room, nearbyScope) {
   profile.remember(room); document.body.classList.add('has-room');
   const resumeId = globalThis.crypto.randomUUID?.() || String(Date.now()) + Math.random();
   try { sessionStorage.setItem(ROOM_CACHE, JSON.stringify({ room, resumeId })); } catch {}
   const pageUrl = new URL(location.href); pageUrl.searchParams.delete('group'); pageUrl.searchParams.delete('room'); pageUrl.hash = (room.group ? 'group=' : 'room=') + room.roomId; history.replaceState({ rereResume: resumeId }, '', pageUrl);
   state.room = room; state.usage = new UsageReporter(room); state.remote = null;
+  nearby.stop(); trust.reset();
   targets.clear(); deviceResults.clear(); knownPeers.clear();
-  $('#chat-log').replaceChildren();$('#chat-empty').hidden=false;
+  $('#previous-files').append(...$('#chat-log').querySelectorAll('.received-item:has(.download-file)'));
+  $('#transfer-staging').append($('#file-panel'));
+  $('#chat-log').replaceChildren(); updateConversation();
+  fileVisibility.disconnect(); fileNotice.hidden = true; $('#room-files').open = false;
+  $('#clear-inbox').hidden = !$('#previous-files').childElementCount;
+  $('#devices-panel').open = false;
+  if (state.files.some(item => item.status === 'pending')) addToConversation($('#file-panel'));
+  else selected([]);
   state.history = room.group ? new RoomFiles(room.peerId,{send:(id,data)=>state.chat?.sendControl(id,data),serve:(file,id)=>{if(state.room!==room)throw Error('room-ended');return serveRoomFile(file,id);},onChange:renderRoomFiles}) : null;
   state.session = room.group ? new RoomTransfers((id, result) => { if(state.room===room){deviceResults.set(id, result); renderDevices();} },(file,receipt)=>{if(state.room===room&&receipt?.hash)state.history?.addLocal({id:receipt.hash,name:file.name,size:file.size,from:room.peerId,label:deviceLabel(state.room),at:Date.now()},file);}) : createSession();
-  state.chat = room.group ? new RoomChat(room.peerId, { selfLabel:()=>deviceLabel(state.room),onMessage: message => { const peer = state.link?.members.find(p => p.peerId === message.from); chatBubble(message.text, message.from===room.peerId, peer?.label || message.label || t('房间设备'),message); },onPeerOpen:id=>state.history?.connect(id),onPeerClose:id=>state.history?.disconnect(id),onControl:(id,data)=>state.history?.receive(id,data), onChange: () => { controls(); pumpChat(); } }) : null;
+  state.chat = room.group ? new RoomChat(room.peerId, {
+    selfLabel:()=>deviceLabel(state.room),
+    onMessage: message => { const peer = state.link?.members.find(p => p.peerId === message.from); chatBubble(message.text, message.from===room.peerId, peer?.label || message.label || t('房间设备'),message); },
+    onPeerOpen:id=>{
+      state.history?.connect(id);
+      if (nearby.contacts.has(nearbyScope) && !trust.saved.size) trust.saved.set(id, nearbyScope);
+      trust.onOpen(id);
+    },
+    onPeerClose:id=>state.history?.disconnect(id),
+    onControl:(id,data)=>{
+      const peer = state.link?.members.find(p => p.peerId === id && p.features?.includes('remember-v1'));
+      if (!trust.receive(id,data,peer)) state.history?.receive(id,data);
+    },
+    onChange: () => { controls(); pumpChat(); renderTrust(); },
+  }) : null;
   $('#join-link').value = '';
+  $('#active-room-status').append($('#connection-label'));
+  $('#invite-options').open = true;
   $('#room-details').hidden = false; $('#invite-link').value = inviteURL(room, document.body.dataset.theme);
-  $('#room-limit').textContent = room.group ? t('房间最多 6 台设备。') : t('此房间最多两台设备。');
   $('#leave-room').textContent = room.group && room.role === 'host' ? t('结束房间') : t('退出房间');
   $('#resume-note').textContent = ''; $('#signal-note').textContent = '';
   $('#pair-code').value = '';
@@ -396,11 +657,13 @@ function cleanup(label = t('尚未连接')) {
   state.stopQueue = true;
   for (const item of state.files) if (item.status === 'pending') item.status = 'cancelled';
   document.body.classList.remove('has-room');
+  $('#room-details').before($('#connection-label'));
   try { sessionStorage.removeItem(ROOM_CACHE); } catch {}
   for (const message of state.chatQueue) message.node.querySelector('.chat-status').textContent = t('未发送 · 房间已结束');
   state.chatQueue = []; state.currentChat = null; state.busy = false; state.chatBusy = false; state.chat?.dispose(); state.chat = null;
   state.history?.dispose();state.history=null;receivingHashes.clear();renderRoomFiles();
   state.room = null; state.link?.dispose(); state.link = null; const session = state.session; state.session = null; session?.dispose();
+  trust.reset(); renderTrust(); discoveryStatus = ''; beginDiscovery();
   state.remote = null; targets.clear(); knownPeers.clear(); deviceResults.clear(); $('#devices-panel').hidden = true; $('#device-list').replaceChildren(); capacity(); $('#room-details').hidden = true; $('#invite-link').value = ''; $('#join-link').value = ''; $('#pair-code').value = ''; connection(label, false, label !== t('尚未连接'));
   if (state.qrUrl) { URL.revokeObjectURL(state.qrUrl); state.qrUrl = null; }
   $('#qr-dialog').close();
@@ -430,11 +693,12 @@ $('#refresh-pair-code').addEventListener('click', async () => {
 function renderPairing() {
   if (!state.room) return;
   const host = state.room.role === 'host'; $('#pairing-panel').hidden = !host && !state.room.group;
+  $('#invite-options').hidden = $('#pairing-panel').hidden;
   if (!host && !state.room.group) return;
   const used = !state.room.group && state.room.pairingUsed, remaining = Math.max(0, Math.ceil((state.room.pairingExpiresAt - Date.now()) / 1000));
   $('#pairing-code').hidden = used || !remaining || !state.room.pairingCode;
   $('#pairing-code').textContent = state.room.pairingCode?.replace(/^(\d{3})(\d{3})$/, '$1 $2') || '';
-  $('#pairing-status').textContent = used ? t('已有设备加入，配对码已失效。') : remaining && state.room.pairingCode ? t('有效期 ') + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') + (state.room.group ? t(' · 可供多台设备加入') : t(' · 仅可配对一次')) : host ? t('配对码已过期，请获取新配对码。') : t('配对码已过期，请让房间创建者更新，或使用邀请链接。');
+  $('#pairing-status').textContent = used ? t('已有设备加入，配对码已失效。') : remaining && state.room.pairingCode ? t('有效期 ') + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') + (state.room.group ? t(' · 可供多台设备加入') : t(' · 仅可配对一次')) : !state.room.pairingCode && state.room.group ? t('当前房间未生成配对码。') : host ? t('配对码已过期，请获取新配对码。') : t('配对码已过期，请让房间创建者更新，或使用邀请链接。');
   $('#refresh-pair-code').hidden = !host || used || !!remaining;
 }
 async function joinInvite(value) {
@@ -466,6 +730,8 @@ $('#copy-diagnostics').addEventListener('click', async () => {
 function updateExpiry() {
   if (!state.room) return;
   renderPairing();
+  $('#room-expiry').hidden = !Number.isFinite(state.room.expiresAt);
+  if (!Number.isFinite(state.room.expiresAt)) return;
   const seconds = Math.max(0, Math.ceil((state.room.expiresAt - Date.now()) / 1000));
   $('#room-expiry').textContent = t('房间剩余 ') + Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
@@ -483,21 +749,24 @@ $('#show-qr').addEventListener('click', async () => {
 $('#qr-dialog button').addEventListener('click', () => $('#qr-dialog').close()); $('#copy-dialog button').addEventListener('click', () => $('#copy-dialog').close());
 window.addEventListener('beforeunload', event => { if (state.busy || state.session?.incoming) { event.preventDefault(); event.returnValue = ''; } });
 window.addEventListener('pagehide', () => {
+  nearby.stop();
   state.link?.dispose(); state.session?.dispose(); state.chat?.dispose();
   state.history?.dispose();
-  for (const url of state.urls.values()) URL.revokeObjectURL(url); store.dispose().catch(() => {});
+  for (const url of state.urls.values()) URL.revokeObjectURL(url); releasePreviews(); store.dispose().catch(() => {});
 });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 $('#text-draft').value = ''; $('#files').value = ''; controls();
 let inviteRoom; try { inviteRoom = readInvite(location.href)?.roomId; } catch (failure) { error(failure.message); }
 let savedRoom;
-try { const saved = JSON.parse(sessionStorage.getItem(ROOM_CACHE)); if (saved?.resumeId === history.state?.rereResume && saved?.room?.roomId === inviteRoom && saved.room.expiresAt > Date.now()) savedRoom = saved.room; } catch {}
+try { const saved = JSON.parse(sessionStorage.getItem(ROOM_CACHE)); if (saved?.resumeId === history.state?.rereResume && saved?.room?.roomId === inviteRoom && (saved.room.group&&saved.room.expiresAt===null||saved.room.expiresAt > Date.now())) savedRoom = saved.room; } catch {}
 if (savedRoom) roomAction(async () => {
   state.room = savedRoom;
   try { const restored = await (await api(roomPath(savedRoom) + '/resume', { method: 'POST', data: savedRoom.group ? profile.joinData(savedRoom.roomId) : {} })).json(); state.room = null; await enter(restored); }
   catch (failure) { const invite = location.href; state.room = null; cleanup(); if (failure.status === 401 && savedRoom.role === 'guest') await joinInvite(invite); else throw failure; }
 });
 else if (inviteRoom) roomAction(() => joinInvite(location.href));
+else beginDiscovery();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) nearby.refresh(); });
 window.addEventListener('hashchange', () => {
   const params = new URLSearchParams(location.hash.slice(1)), id = params.get('group') || params.get('room');
   if (!id) return;

@@ -101,7 +101,7 @@ function clearDownloads(){for(const file of downloads){URL.revokeObjectURL(file.
 $('#clear').onclick=clearDownloads;$('#diagnose').onclick=diagnostic;
 async function copy(value,input){try{await navigator.clipboard.writeText(value);}catch{input.focus();input.select();error('请复制已选中的内容。');}}
 $('#copy-invite').onclick=()=>copy($('#invite').value,$('#invite'));$('#copy-diagnostic').onclick=async()=>copy(await diagnostic(),$('#diagnostic'));
-const codeTimer=setInterval(()=>{renderCode();if(room&&Date.now()>=room.expiresAt)stop('房间已结束');},1000);
+const codeTimer=setInterval(()=>{renderCode();if(room&&Number.isFinite(room.expiresAt)&&Date.now()>=room.expiresAt)stop('房间已结束');},1000);
 addEventListener('pagehide',()=>{clearInterval(codeTimer);stop('页面已关闭');clearDownloads();});
 const group=new URL(location.href).searchParams.get('group');
 if(group){if(/^[A-Za-z0-9_-]{32}$/.test(group))start(()=>api('/api/groups/'+group+'/join',joinData()));else error('验证链接无效。');}

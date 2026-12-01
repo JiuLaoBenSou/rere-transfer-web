@@ -1,9 +1,9 @@
 <!DOCTYPE html><!----><html lang="en" data-api-origin="https://api.rerechuan.com" data-static-language="en"><head>
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.rerechuan.com wss://api.rerechuan.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Share files, photos and text between iPhone, Windows and Mac. Join browsers with a QR or pairing code. No app or account. Pair online; send directly over the same local network, without uploading files to a server.">
-  <title>WarmDrop — Pair Online, Transfer Files over LAN</title><link rel="canonical" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=20261029-phone1"><script type="module" src="./workspace.js?v=position1"></script>
+  <meta name="description" content="Transfer photos and files from iPhone to PC, or share with Android and Mac on the same network. Free, no app or signup. Pairing needs internet.">
+  <title>Free File Transfer Between Phone &amp; PC — No App | WarmDrop</title><link rel="canonical" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby1"><script type="module" src="./workspace.js?v=nearby1"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -13,44 +13,55 @@
   </defs></svg>
 
   <div class="app-shell">
-    <header class="topbar"><a class="brand" href="./"><img class="logo-dark" src="./rere-symbol.svg" alt="WarmDrop" width="40" height="40" style="width:40px"><img class="logo-light" src="./rere-symbol.svg" alt="WarmDrop" width="40" height="40" style="width:40px"><span class="brand-wordmark">WarmDrop</span></a><div class="design-controls" hidden=""><a href="./styles.html">Style gallery</a><label for="theme-select" class="sr-only">Page style</label><select id="theme-select"><option value="warm">01 Friendly</option><option value="minimal">02 Minimal</option><option value="studio">03 Studio</option><option value="privacy">04 Private</option><option value="bold">05 Bold</option><option value="ember">Ember · Draft</option></select></div><a class="site-feedback" href="./contact.html" target="_blank" rel="noopener">Feedback</a><a class="site-help" href="./how-to-use.html" target="_blank" rel="noopener">How to use</a></header>
+    <header class="topbar"><a class="brand" href="./en.html"><img class="logo-dark" src="./rere-symbol.svg" alt="WarmDrop" width="40" height="40" style="width:40px"><img class="logo-light" src="./rere-symbol.svg" alt="WarmDrop" width="40" height="40" style="width:40px"><span class="brand-wordmark">WarmDrop</span></a><div class="design-controls" hidden=""><a href="./styles.html">Style gallery</a><label for="theme-select" class="sr-only">Page style</label><select id="theme-select"><option value="warm">01 Friendly</option><option value="minimal">02 Minimal</option><option value="studio">03 Studio</option><option value="privacy">04 Private</option><option value="bold">05 Bold</option><option value="ember">Ember · Draft</option></select></div><a class="site-feedback" href="./contact-en.html" target="_blank" rel="noopener">Feedback</a><a class="site-help" href="./how-to-use-en.html" target="_blank" rel="noopener">How to use</a></header>
     <main>
-      <section class="intro"><h1><span>Pair online.</span> <span>Send over your local network.</span></h1><p>Open both browsers. Join with a QR or code. No app or account.<br>Pairing needs internet. Files go directly between devices on the same local network, without server uploads.</p><canvas id="transfer-mark" class="transfer-mark" width="272" height="112" aria-hidden="true"></canvas></section>
+      <section class="intro"><h1><span>Transfer files</span> <span>between phone and PC.</span></h1><p>Send photos, videos, documents and text between iPhone, Android, Windows and Mac. Free, with no app or signup.<br>Pairing needs internet. Files go directly between devices on the same local network, without server uploads.</p><canvas id="transfer-mark" class="transfer-mark" width="272" height="112" aria-hidden="true"></canvas></section>
+      <section id="nearby-panel" class="nearby-panel" aria-labelledby="nearby-heading" hidden="">
+        <div class="nearby-header"><h2 id="nearby-heading">Nearby devices</h2><span id="nearby-self"></span><button id="nearby-visibility" class="quiet" aria-pressed="false">Turn off nearby discovery</button></div>
+        <div id="nearby-incoming"></div><div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
+      </section>
       <section class="connect-bar" aria-labelledby="room-heading">
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Connect nearby devices</h2><p>Up to 6 devices · Same network</p></div></div>
         <button id="create-room" class="primary">Create room</button>
         <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">6-digit pairing code</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Enter a 6-digit code"><button class="secondary">Connect</button></form>
         <span class="connection-state" id="connection-label" role="status">Not connected</span>
-        <div id="room-details" class="room-details" hidden="">
-          <div class="room-identity"><strong id="self-device"></strong><button id="rename-device" class="quiet">Rename</button><button id="show-qr" class="secondary">Scan with phone</button></div><details id="invite-options" open=""><summary>Invite devices · Pairing code and link</summary><div class="pairing-row"><div id="pairing-panel"><p class="pairing-label">Enter this code on another computer</p><output id="pairing-code" aria-label="This room’s 6-digit pairing code"></output><p id="pairing-status" role="status"></p><button id="refresh-pair-code" class="secondary" hidden="">Get a new code</button></div></div>
-          <details class="share-more"><summary>Copy the full room link</summary><label for="invite-link" id="invite-label">Open this link on another device</label><div class="invite-row"><input id="invite-link" readonly=""><button id="copy-link" class="secondary">Copy link</button></div></details>
-          </details>
-          <div class="room-tools"><span id="room-expiry"></span><button id="copy-diagnostics" class="quiet" hidden="">Copy diagnostics</button><button id="reconnect" class="quiet">Reconnect</button><button id="leave-room" class="quiet">Leave room</button></div><p class="room-policy"><span id="room-limit">Up to 6 devices per room.</span><span id="network-note">Checking access…</span></p><p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
+        <div id="room-details" class="room-details" aria-label="Room status" hidden="">
+          <div class="room-header">
+            <div class="room-identity"><strong id="self-device"></strong><button id="rename-device" class="quiet">Rename</button><div id="active-room-status"></div></div>
+            <div class="room-tools"><span id="room-expiry" hidden=""></span><button id="copy-diagnostics" class="quiet" hidden="">Copy diagnostics</button><button id="reconnect" class="quiet" hidden="">Reconnect</button><button id="leave-room" class="quiet">Leave room</button></div>
+          </div>
+          <div class="room-invite" id="room-invite">
+            <details id="invite-options" open=""><summary>Pairing code</summary><div id="pairing-panel"><output id="pairing-code" aria-label="This room’s 6-digit pairing code"></output><div class="code-meta"><p id="pairing-status" role="status"></p><button id="refresh-pair-code" class="secondary" hidden="">Get a new code</button></div></div></details>
+            <div class="room-invite-actions"><button id="show-qr" class="secondary">Scan with phone</button><button id="copy-link" class="secondary">Copy link</button></div>
+            <input id="invite-link" type="hidden">
+          </div>
+          <div id="remember-panel" class="remember-panel" hidden=""></div>
+          <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
         <details class="join-link-option"><summary>Use an existing room link</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">Room link</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="Paste the complete room link"><button class="secondary">Join room</button></form></details>
       </section>
       <p id="compatibility-note" class="prototype-note">Transfer files between phone and PC, including iPhone and Windows. Same local network. No app to install.</p>
       <p id="room-error" class="error-line" role="alert" hidden=""></p>
-      <div class="connection-extra"><span id="connection-detail" role="status"></span><div><button id="chat-unread" class="quiet" hidden=""></button><button id="file-unread" class="quiet" aria-live="polite" aria-controls="inbox-list" hidden="">Files received · View inbox</button></div></div>
+      <div class="connection-extra"><span id="connection-detail" role="status"></span><button id="file-unread" class="quiet" aria-live="polite" aria-controls="chat-log" hidden=""></button></div>
       <div class="workspace">
-        <section class="inbox-pane" aria-labelledby="inbox-heading"><div class="inbox-header"><h2 id="inbox-heading" tabindex="-1"><svg class="small-icon" aria-hidden="true"><use href="#icon-inbox"></use></svg>Inbox</h2><button id="clear-inbox" class="quiet" hidden="">Clear</button></div><div id="inbox-empty" class="inbox-empty"><svg aria-hidden="true"><use href="#icon-inbox"></use></svg><p>No files received yet</p></div><div id="inbox-list" class="inbox-list" aria-live="polite"></div></section>
-        <section class="send-pane" aria-label="Send content">
-          <div class="section-heading"><h2>Send files</h2><span>Sent first to selected devices</span></div>
-          <div id="file-panel" class="panel-body"><section id="devices-panel" class="devices-panel" aria-label="Devices in this room" hidden=""><div class="devices-heading"><strong>Send files to </strong><span id="device-count"></span></div><div id="device-list" class="device-list"></div></section>
-            <div id="drop-zone" class="drop-zone"><svg class="upload-icon" aria-hidden="true"><use href="#icon-file"></use></svg><h2>Drop files here</h2><label for="files" class="button primary picker-button">Choose files</label><input id="files" class="sr-only file-input" type="file" multiple=""><p class="drop-help">Sends automatically · Select multiple files</p></div>
-            <ul id="file-list" class="file-list"></ul><p id="queue-summary" class="queue-summary" role="status"></p><div id="file-actions" class="actions" hidden=""><button id="retry-files" class="secondary" hidden="">Retry unfinished</button><button id="clear-files" class="quiet">Clear selection</button></div><p id="file-send-hint" class="send-hint" role="status"></p>
-            <details id="room-files" class="room-files" hidden=""><summary>Room files</summary><p class="room-files-note">Shared in this room. Receive only what you need; a device with a copy must stay online.</p><div id="room-file-list" class="room-file-list" aria-live="polite"></div></details>
+        <section id="text-panel" class="panel-body chat-panel" aria-labelledby="conversation-heading">
+          <div class="chat-heading"><h2 id="conversation-heading">File transfer</h2></div>
+          <details id="room-files" class="room-files" hidden=""><summary>Room files</summary><p id="room-files-note" class="room-files-note">Shared in this room. Receive only what you need; a device with a copy must stay online.</p><div id="room-file-list" class="room-file-list" aria-live="polite"></div><div id="previous-files" class="room-file-list"></div><button id="clear-inbox" class="quiet" hidden="">Clear received files</button></details>
+          <div id="drop-zone" class="chat-window" aria-describedby="chat-empty">
+            <div id="chat-empty" class="chat-empty"><svg aria-hidden="true"><use href="#icon-file"></use></svg><p>Drop files here or tap “+” to choose files</p></div>
+            <div id="chat-log" class="chat-log" role="log" aria-label="Messages in this room" aria-live="polite" tabindex="0"></div>
           </div>
-          <div class="send-feedback" hidden=""><p id="send-status" role="status"></p><progress id="send-progress" max="100" value="0" hidden=""></progress><div id="send-rates"></div><button id="cancel-send" class="quiet" hidden="">Stop sending</button></div>
+          <details id="devices-panel" class="conversation-recipients" hidden=""><summary><span>Send files to </span><span id="file-recipients"></span><span id="device-count"></span></summary><div id="device-list" class="device-list"></div></details>
+          <div class="chat-compose"><button id="choose-file" type="button" class="secondary" aria-label="Choose files" aria-describedby="file-send-hint">+</button><input id="files" type="file" multiple="" hidden=""><label for="text-draft" class="sr-only">Message</label><textarea id="text-draft" maxlength="20000" placeholder="Type a message, link or code" spellcheck="false" rows="1"></textarea><button id="send-text" class="primary" aria-describedby="text-send-hint" disabled="">Send</button></div>
+          <p id="file-send-hint" class="send-hint" role="status" hidden=""></p>
+          <div class="chat-compose-meta"><p id="text-send-hint" class="send-hint" role="status"></p><span id="text-count">0 / 20,000</span></div>
         </section>
-        <div id="text-panel" aria-label="Room chat" class="panel-body chat-panel">
-            <div class="chat-heading"><h2>Chat</h2></div>
-            <div class="chat-window"><div id="chat-empty" class="chat-empty" aria-hidden="true"></div><div id="chat-log" class="chat-log" role="log" aria-label="Messages in this room" aria-live="polite" tabindex="0"></div></div>
-            <div class="chat-compose"><label for="text-draft" class="sr-only">Message</label><textarea id="text-draft" maxlength="20000" placeholder="Type a message, link or code" spellcheck="false" rows="2"></textarea><button id="send-text" class="primary" aria-describedby="text-send-hint" disabled="">Send</button></div>
-            <div class="chat-compose-meta"><p id="text-send-hint" class="send-hint" role="status"></p><div><span id="text-count">0 / 20,000</span><button id="clear-text" class="quiet">Clear input</button></div></div>
-          </div>
-
       </div>
+      <div id="transfer-staging" hidden=""><article id="file-panel" class="chat-message chat-mine file-bubble" data-kind="outgoing">
+        <div class="chat-meta">Me</div>
+        <ul id="file-list" class="file-list"></ul><p id="queue-summary" class="queue-summary" role="status"></p><div id="file-actions" class="actions" hidden=""><button id="retry-files" class="secondary" hidden="">Retry unfinished</button><button id="clear-files" class="quiet">Clear selection</button></div>
+        <div class="send-feedback" hidden=""><p id="send-status" role="status"></p><progress id="send-progress" max="100" value="0" hidden=""></progress><div id="send-rates"></div><button id="cancel-send" class="quiet" hidden="">Stop sending</button></div>
+      </article></div>
       <p id="capacity-note" class="prototype-note" role="status">Checking receiving capacity…</p><p class="prototype-note">Only pair with devices you trust. Keep this page open during transfers.</p>
 
       <section class="product-guide" aria-labelledby="lan-guide-heading">
@@ -58,16 +69,17 @@
         <p>Pairing needs internet. Files go directly between devices on the same local network, without server uploads.</p>
         <div class="product-scenarios">
           <article><h3>Transfer files between Windows and Mac</h3><p>Connect both computers to the same network, pair their browsers with a code, then drop documents, videos or ZIP files to send.</p></article>
-          <article><h3>Send photos from phone to computer</h3><p>Connect your phone and computer to the same local network. Scan the QR or enter the pairing code to share photos, videos and documents. Supports iPhone and Windows, with no app to install.</p></article>
+          <article><h3>Transfer photos from iPhone to PC</h3><p>Open WarmDrop on your iPhone and Windows PC on the same local network. Create a room, scan its QR code with Safari, then choose photos or videos to send. No app is needed.</p></article>
           <article><h3>Send text and links between devices</h3><p>Post a URL, text or code in chat for every connected device in the room. You can keep chatting while files transfer.</p></article>
         </div>
-        <nav><a href="./how-to-use.html">See how to pair, receive and download</a><a href="./privacy.html">How files and connection data are handled</a></nav>
+        <nav><a href="./how-to-use-en.html">See how to pair, receive and download</a><a href="./privacy-en.html">How files and connection data are handled</a></nav>
       </section>
     </main>
-    <footer class="site-footer"><nav class="site-links" aria-label="Site navigation"><a href="./en.html" hreflang="en" lang="en">English</a><a href="./zh-TW.html" hreflang="zh-TW" lang="zh-TW">ZH-TW</a><a href="./ja.html" hreflang="ja" lang="ja">JA</a><a href="./ko.html" hreflang="ko" lang="ko">KO</a><a href="./es.html" hreflang="es" lang="es">ES</a><a href="./fr.html" hreflang="fr" lang="fr">FR</a><a href="./de.html" hreflang="de" lang="de">DE</a><a href="./pt.html" hreflang="pt" lang="pt">PT</a><a href="./about.html" target="_blank" rel="noopener">About</a><a href="./contact.html" target="_blank" rel="noopener">Contact</a><a href="./privacy.html" target="_blank" rel="noopener">Privacy policy</a><a href="./how-to-use.html" target="_blank" rel="noopener">How to use</a></nav><div class="footer-meta"><span>© 2026 Foster Fei · WarmDrop</span><a href="mailto:fanghong1994@gmail.com">fanghong1994@gmail.com</a></div></footer>
+    <footer class="site-footer"><nav class="site-links" aria-label="Site navigation"><a href="./en.html" hreflang="en" lang="en">English</a><a href="./zh-TW.html" hreflang="zh-TW" lang="zh-TW">ZH-TW</a><a href="./ja.html" hreflang="ja" lang="ja">JA</a><a href="./ko.html" hreflang="ko" lang="ko">KO</a><a href="./es.html" hreflang="es" lang="es">ES</a><a href="./fr.html" hreflang="fr" lang="fr">FR</a><a href="./de.html" hreflang="de" lang="de">DE</a><a href="./pt.html" hreflang="pt" lang="pt">PT</a><a href="./about-en.html" target="_blank" rel="noopener">About</a><a href="./contact-en.html" target="_blank" rel="noopener">Contact</a><a href="./privacy-en.html" target="_blank" rel="noopener">Privacy policy</a><a href="./how-to-use-en.html" target="_blank" rel="noopener">How to use</a></nav><div class="footer-meta"><span>© 2026 Foster Fei · WarmDrop</span><a href="mailto:fanghong1994@gmail.com">fanghong1994@gmail.com</a></div></footer>
   </div>
   <dialog id="qr-dialog"><h2>Scan to join the room</h2><img id="qr-image" alt="QR code for the current room" width="220" height="220"><p id="qr-note">Checking access…</p><button class="primary">Close</button></dialog>
   <dialog id="copy-dialog"><h2>Copy manually</h2><p>Your browser blocked automatic copying. Select and copy the text below.</p><textarea readonly="" aria-label="Content to copy"></textarea><button class="primary">Close</button></dialog>
+  <dialog id="image-dialog" aria-labelledby="image-dialog-name"><h2 id="image-dialog-name"></h2><img alt=""><form method="dialog"><button class="secondary">Close</button></form></dialog>
 <dialog id="name-dialog"><h2>Name this device</h2><form id="name-form"><label for="device-name">Device name</label><input id="device-name" maxlength="24" required="" autocomplete="off"><p id="name-error" role="alert"></p><div class="actions"><button class="primary">Save</button><button id="cancel-name" type="button" class="quiet">Cancel</button></div></form></dialog>
 
 

@@ -1,8 +1,8 @@
-import {t} from './i18n.js?v=position1';
+import {t} from './i18n.js?v=nearby1';
 // Codex / 2026-10-25. Signaling is separate from file traffic; host owns negotiation.
-import { apiURL } from './app-config.js?v=position1';
+import { apiURL } from './app-config.js?v=nearby1';
 const NEGOTIATION_WAIT = 30000;
-export const CONNECTION_BUILD = '0.8.1-pairing1';
+export const CONNECTION_BUILD = '0.8.1-lifetime1';
 // ufrag is included on candidate events but may be omitted from SDP candidate lines.
 const candidateKey = value => value.replace(/\s+ufrag\s+\S+/g,'').trim();
 // Only classifications leave this module in diagnostics, never candidate addresses.
@@ -26,7 +26,7 @@ export class RoomLink {
     this.negotiationStartedAt = null;
     this.listen();
     this.tick = setInterval(() => {
-      if (Date.now() >= room.expiresAt) return this.end(t('房间已过期，请重新创建。'));
+      if (Number.isFinite(room.expiresAt) && Date.now() >= room.expiresAt) return this.end(t('房间已过期，请重新创建。'));
       if(this.peer&&!this.blocked&&!this.connected&&Number.isFinite(this.negotiationStartedAt)&&Date.now()-this.negotiationStartedAt>=90000){this.blocked=true;clearTimeout(this.retryTimer);this.hooks.onBlocked?.(t('设备间连接检查未通过，已停止自动重试。可复制连接诊断查看原因，再手动重新连接。'));return;}
       if (this.peer && !this.blocked && !this.connected && Date.now() - this.lastAttempt >= NEGOTIATION_WAIT) {
         if (this.attempts >= 3) { this.blocked = true; this.hooks.onBlocked?.(t('暂时无法直连。请检查双方网络及浏览器的本地网络权限，再点「重新连接」。')); return; }
