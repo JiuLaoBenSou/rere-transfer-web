@@ -1,22 +1,22 @@
-import {UsageReporter} from './usage.js?v=nearby3';
-import {drawQR} from './vendor/reference/qr.js?v=nearby3';
-import {t,initPage,getLanguage} from './i18n.js?v=nearby3';
+import {UsageReporter} from './usage.js?v=nearby4';
+import {drawQR} from './vendor/reference/qr.js?v=nearby4';
+import {t,initPage,getLanguage} from './i18n.js?v=nearby4';
 // Codex / 2026-10-25. Local controller. File/text bytes use the DataChannel only.
-import { TransferSession, MAX_FILE } from './transfer.js?v=nearby3';
-import { TransferRate, formatRate } from './transfer-rate.js?v=nearby3';
-import { ReceiverStore } from './receiver-store.js?v=nearby3';
-import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=nearby3';
-import { GroupLink } from './group-link.js?v=nearby3';
-import { RoomTransfers } from './room-transfers.js?v=nearby3';
-import { createTransferMark } from './transfer-mark.js?v=nearby3';
-import { apiURL, inviteURL, readInvite } from './app-config.js?v=nearby3';
-import { deviceLabel, DeviceProfile } from './device-profile.js?v=nearby3';
-import { RoomChat } from './room-chat.js?v=nearby3';
-import { RoomFiles } from './room-files.js?v=nearby3';
-import { randomId } from './id.js?v=nearby3';
-import { imageType, imageAsPng, copyImage } from './image-preview.js?v=nearby3';
-import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=nearby3';
-import { NearbyClient } from './nearby.js?v=nearby3';
+import { TransferSession, MAX_FILE } from './transfer.js?v=nearby4';
+import { TransferRate, formatRate } from './transfer-rate.js?v=nearby4';
+import { ReceiverStore } from './receiver-store.js?v=nearby4';
+import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=nearby4';
+import { GroupLink } from './group-link.js?v=nearby4';
+import { RoomTransfers } from './room-transfers.js?v=nearby4';
+import { createTransferMark } from './transfer-mark.js?v=nearby4';
+import { apiURL, inviteURL, readInvite } from './app-config.js?v=nearby4';
+import { deviceLabel, DeviceProfile } from './device-profile.js?v=nearby4';
+import { RoomChat } from './room-chat.js?v=nearby4';
+import { RoomFiles } from './room-files.js?v=nearby4';
+import { randomId } from './id.js?v=nearby4';
+import { imageType, imageAsPng, copyImage } from './image-preview.js?v=nearby4';
+import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=nearby4';
+import { NearbyClient } from './nearby.js?v=nearby4';
 initPage();
 const $ = selector => document.querySelector(selector);
 // Internal tools are opt-in; ordinary invitations never carry this flag.
@@ -31,6 +31,7 @@ const nearby = new NearbyClient(profile, renderNearby);
 const attempts = new Set();
 const autoAttempts = new Map();
 let nearbyAction = false, nearbyView = '', pairFallbackTimer;
+let pairOffer;
 window.canChangeLanguage = () => !state.busy && !state.session?.incoming;
 const ROOM_CACHE = 'rere-room-v1';
 const targets = new Set(), deviceResults = new Map(), knownPeers = new Set();
@@ -96,7 +97,6 @@ function scheduleAutoSend() {
   });
 }
 function controls() {
-  $('#create-from-pair-dialog').disabled = $('#create-room').disabled = state.roomBusy || !!state.room;
   $('#join-form button').disabled = state.roomBusy || !!state.room; $('#join-link').disabled = state.roomBusy || !!state.room;
   $('#pair-form button').disabled = state.roomBusy || !!state.room; $('#pair-code').disabled = state.roomBusy || !!state.room;
   $('#refresh-pair-code').disabled = state.roomBusy;
@@ -114,7 +114,7 @@ function controls() {
   $('#file-send-hint').hidden = !state.files.length || (state.busy && !state.room);
   $('#file-send-hint').textContent = state.busy ? t('文件传输中，可随时停止。')
     : pending && !state.autoSendPending ? t('未完成的文件请点击「重试未完成」。')
-    : !state.room ? t('请先创建或加入房间；已选文件将在连接后自动发送。')
+    : !state.room ? t('等待连接…')
     : state.room.group && !targets.size ? t('请勾选接收设备；已选文件将在连接后自动发送。')
     : !fileRecipientsReady() ? t('等待所选设备连接；连接后自动发送已选文件。')
     : pending ? t('即将自动发送…') : '';
@@ -122,8 +122,8 @@ function controls() {
   $('#text-send-hint').textContent = !chatReady ? (state.room ? t('等待连接…') : t('连接另一台设备，开始聊天。')) : t('Enter 发送 · Shift+Enter 换行');
   scheduleAutoSend();
 }
-async function api(route, { method = 'GET', data, auth = true, keepalive = false } = {}) {
-  const response = await fetch(apiURL(route), { method, headers: { 'Content-Type': 'application/json', ...(auth && state.room ? { Authorization: 'Bearer ' + state.room.token } : {}) }, body: data === undefined ? undefined : JSON.stringify(data), keepalive });
+async function api(route, { method = 'GET', data, auth = true, token = state.room?.token, keepalive = false } = {}) {
+  const response = await fetch(apiURL(route), { method, headers: { 'Content-Type': 'application/json', ...(auth && token ? { Authorization: 'Bearer ' + token } : {}) }, body: data === undefined ? undefined : JSON.stringify(data), keepalive });
   if (!response.ok) { const json = await response.json().catch(() => ({})); throw Object.assign(new Error(t(json.error) || t('连接服务暂时不可用，请重试。')), { status: response.status }); }
   return response;
 }
@@ -133,14 +133,66 @@ function actionButton(label, handler, style = 'quiet') {
 }
 const testUsage = new URL(location.href).searchParams.get('stats') === 'test';
 const peerName = peer => peer.alias ? deviceLabel({label:peer.alias})+' · '+t(peer.kind) : t(peer.kind)+' · '+peer.suffix;
+class PairCodeLink extends RoomLink {
+  handle(message) {
+    if(message.type==='members'&&message.peers.length) this.hooks.onPair();
+    if(message.type==='closed') return super.handle(message);
+  }
+}
+function releasePairOffer(room) {
+  return api(roomPath(room)+'?waiting=1',{method:'DELETE',token:room.token,keepalive:true});
+}
+function discardPairOffer(release = true) {
+  const previous = pairOffer;
+  pairOffer = undefined;
+  previous?.watch?.dispose();
+  if(release && previous?.room) releasePairOffer(previous.room).catch(()=>{});
+}
+function renderOwnCode() {
+  const code = pairOffer?.room?.pairingCode;
+  const active = !!code && pairOffer.room.pairingExpiresAt > Date.now();
+  const shown = active && pairOffer.online ? code.replace(/^(\d{3})(\d{3})$/, '$1 $2') : '';
+  const output = $('#my-pair-code');
+  if(output.textContent!==shown)output.textContent=shown;
+  // A code is only displayed while its listener is ready to receive the other device.
+  $('#new-my-pair-code').hidden = !!pairOffer && (!pairOffer.room || active);
+  if(code && !active && !state.roomBusy) discardPairOffer();
+}
+async function preparePairOffer() {
+  if(pairOffer || state.room || !$('#pair-dialog').open) return;
+  const current = pairOffer = {};
+  renderOwnCode();
+  try {
+    const room = await (await api('/api/groups',{method:'POST',auth:false,data:{
+      ...profile.joinData(),awaitingPair:true,usageMode:testUsage?'test':'production'
+    }})).json();
+    if(pairOffer!==current) { releasePairOffer(room).catch(()=>{}); return; }
+    current.room = room;
+    current.watch = new PairCodeLink(room,{
+      onPair:()=>{ if(pairOffer===current&&!state.roomBusy) roomAction(()=>enter(room)); },
+      onSignaling:online=>{ current.online=online; if(pairOffer===current)renderOwnCode(); },
+      onEnded:()=>{ if(pairOffer===current){discardPairOffer(false);renderOwnCode();} }
+    });
+  } catch(failure) {
+    if(pairOffer!==current) return;
+    discardPairOffer(false);
+    renderOwnCode();
+    error(failure.message);
+  }
+}
 function beginDiscovery() {
   if (!window.RTCPeerConnection || !isSecureContext) return;
   nearby.start();
   if (nearby.autoConnect) schedulePairFallback();
 }
-function showPairDialog() {
+function showPairDialog(preferCode = true) {
   const dialog = $('#pair-dialog');
-  if (!dialog.open) dialog.showModal();
+  if (dialog.open) return;
+  clearTimeout(pairFallbackTimer);
+  nearby.pairing = preferCode;
+  nearby.refresh();
+  dialog.showModal();
+  preparePairOffer();
 }
 function schedulePairFallback(room = null) {
   clearTimeout(pairFallbackTimer);
@@ -153,7 +205,7 @@ function schedulePairFallback(room = null) {
       if (state.room) return;
       error();
     }
-    showPairDialog();
+    showPairDialog(false);
   }, room ? 18000 : 16000);
 }
 async function discoveryOperation(task) {
@@ -171,7 +223,7 @@ function renderNearby() {
   const peers = snapshot?.peers || [];
   const incoming = snapshot?.incoming || [];
   const outgoing = snapshot?.outgoing || [];
-  const autoReady = nearby.autoConnect && !nearby.hidden && !state.room && !nearbyAction && !state.roomBusy &&
+  const autoReady = nearby.autoConnect && !nearby.pairing && !nearby.hidden && !state.room && !nearbyAction && !state.roomBusy &&
     !state.autoSendPending && !$('#pair-code').value.trim() && !$('#join-link').value.trim();
   if (autoReady) {
     const ready = snapshot?.ready.find(invite=>!attempts.has(invite.requestId));
@@ -214,9 +266,16 @@ function renderNearby() {
   $('#nearby-status').textContent = status;
 }
 $('#nearby-visibility').addEventListener('click',()=>nearby.setHidden(!nearby.hidden));
-$('#show-pair-code').addEventListener('click',showPairDialog);
-$('#create-from-pair-dialog').addEventListener('click',()=>$('#create-room').click());
+$('#show-pair-code').addEventListener('click',()=>showPairDialog());
 $('#close-pair-code').addEventListener('click',()=>$('#pair-dialog').close());
+$('#new-my-pair-code').addEventListener('click',()=>{error();preparePairOffer();});
+$('#pair-dialog').addEventListener('close',()=>{
+  if($('#pair-dialog').open)return;
+  discardPairOffer();
+  nearby.pairing = false;
+  $('#pair-code').value='';
+  nearby.refresh();
+});
 function updateConversation() { $('#chat-empty').hidden = !!$('#chat-log').childElementCount; }
 function keepConversationAtEnd() {
   const log = $('#chat-log');
@@ -556,6 +615,7 @@ function renderDevices(peers = state.link?.members || [], edges = state.link?.ed
 }
 async function enter(room) {
   let connectedOnce = false;
+  discardPairOffer(pairOffer?.room?.roomId!==room.roomId);
   profile.remember(room); document.body.classList.add('has-room');
   const resumeId = globalThis.crypto.randomUUID?.() || String(Date.now()) + Math.random();
   try { sessionStorage.setItem(ROOM_CACHE, JSON.stringify({ room, resumeId })); } catch {}
@@ -587,7 +647,7 @@ async function enter(room) {
   $('#active-room-status').append($('#connection-label'));
   $('#invite-options').open = true;
   $('#room-details').hidden = false; $('#invite-link').value = inviteURL(room, document.body.dataset.theme);
-  $('#leave-room').textContent = room.group && room.role === 'host' ? t('结束房间') : t('退出房间');
+  $('#leave-room').textContent = t('断开连接');
   $('#resume-note').textContent = ''; $('#signal-note').textContent = '';
   $('#pair-code').value = '';
   connection(room.role === 'host' ? t('等待另一台设备') : t('正在直连…'));
@@ -601,9 +661,9 @@ async function enter(room) {
     onSignaling: online => { $('#signal-note').textContent = online ? '' : t('房间服务暂时断开，正在恢复；已建立的直连仍可继续。'); },
     onRetryError: message => { $('#signal-note').textContent = t(message); },
     onEnded: reason => {
-      cleanup(t('房间已结束'));
+      cleanup(t('连接已结束。'));
       if (room.localOnly && !connectedOnce) showPairDialog();
-      else error(reason);
+      else if(reason!==t('房间已结束，请重新创建。')) error(reason);
     },
   });
   else state.link = new RoomLink(room, {
@@ -621,7 +681,7 @@ async function enter(room) {
     onBlocked: message => { connection(t('直连未成功'), false, true); $('#signal-note').textContent = t(message); },
     onPeerLeft: () => { if (state.room?.role === 'host') { state.room.pairingUsed = false; state.room.pairingExpiresAt = 0; } renderPairing(); connection(t('等待另一台设备重新加入')); $('#signal-note').textContent = t('对方已离线，房间保留，可获取新配对码或重新打开邀请链接加入。'); },
     onDiagnostics: value => { $('#connection-detail').textContent = t('连接路径：本机 ') + value.local + t(' · 对方 ') + value.remote + ' · ' + (value.ice === 'connected' || value.ice === 'completed' ? t('已接通') : value.gathering === 'complete' ? t('地址探测完成') : t('正在探测')); },
-    onEnded: reason => { cleanup(t('房间已结束')); error(reason); },
+    onEnded: reason => { cleanup(t('连接已结束。')); error(reason); },
   });
   controls(); updateExpiry();
 }
@@ -654,10 +714,26 @@ async function roomAction(action) {
   } catch (e) { if (state.room) { await api(roomPath(state.room), { method: 'DELETE' }).catch(() => {}); cleanup(); } error(e.message); }
   finally { state.roomBusy = false; controls(); }
 }
-$('#create-room').addEventListener('click', () => roomAction(async () => enter(await (await api('/api/groups', { method: 'POST', data: {...profile.joinData(),usageMode:new URL(location.href).searchParams.get('stats')==='test'?'test':'production'}, auth: false })).json())));
-$('#pair-form').addEventListener('submit', event => {
+$('#pair-form').addEventListener('submit', async event => {
   event.preventDefault(); const code = $('#pair-code').value.replace(/\s/g, '');
-  roomAction(async () => { if (!/^\d{6}$/.test(code)) throw new Error(t('请输入 6 位数字配对码。')); const room = await (await api('/api/pair', { method: 'POST', data: { code, ...profile.pairData(code) }, auth: false })).json(); profile.remember(room, code); await enter(room); });
+  await roomAction(async () => {
+    if (!/^\d{6}$/.test(code)) throw new Error(t('请输入 6 位数字配对码。'));
+    const own = pairOffer?.room;
+    if (own?.pairingCode===code) throw new Error(t('请输入对方设备的配对码。'));
+    if (own) {
+      try { await releasePairOffer(own); }
+      catch(failure) {
+        if(failure.status===409){await enter(own);return;}
+        if(![401,404,410].includes(failure.status))throw failure;
+      }
+    }
+    discardPairOffer(false);
+    renderOwnCode();
+    const room = await (await api('/api/pair',{method:'POST',data:{code,...profile.pairData(code)},auth:false})).json();
+    profile.remember(room,code);
+    await enter(room);
+  });
+  if(!state.room && !pairOffer) preparePairOffer();
 });
 $('#refresh-pair-code').addEventListener('click', async () => {
   if (!state.room || state.room.role !== 'host' || state.roomBusy) return;
@@ -674,7 +750,7 @@ function renderPairing() {
   const used = !state.room.group && state.room.pairingUsed, remaining = Math.max(0, Math.ceil((state.room.pairingExpiresAt - Date.now()) / 1000));
   $('#pairing-code').hidden = used || !remaining || !state.room.pairingCode;
   $('#pairing-code').textContent = state.room.pairingCode?.replace(/^(\d{3})(\d{3})$/, '$1 $2') || '';
-  $('#pairing-status').textContent = used ? t('已有设备加入，配对码已失效。') : remaining && state.room.pairingCode ? t('有效期 ') + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') + (state.room.group ? t(' · 可供多台设备加入') : t(' · 仅可配对一次')) : !state.room.pairingCode && state.room.group ? t('当前房间未生成配对码。') : host ? t('配对码已过期，请获取新配对码。') : t('配对码已过期，请让房间创建者更新，或使用邀请链接。');
+  $('#pairing-status').textContent = used ? t('已有设备加入，配对码已失效。') : remaining && state.room.pairingCode ? t('有效期 ') + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') + (state.room.group ? t(' · 可供多台设备加入') : t(' · 仅可配对一次')) : !state.room.pairingCode && state.room.group ? '' : t('配对码无效或已过期。');
   $('#refresh-pair-code').hidden = !host || used || !!remaining;
 }
 async function joinInvite(value) {
@@ -710,6 +786,7 @@ $('#copy-diagnostics').addEventListener('click', async () => {
   copyText(JSON.stringify(report,null,2), $('#copy-diagnostics'));
 });
 function updateExpiry() {
+  if($('#pair-dialog').open)renderOwnCode();
   if (!state.room) return;
   renderPairing();
   $('#room-expiry').hidden = !Number.isFinite(state.room.expiresAt);
@@ -731,6 +808,7 @@ $('#show-qr').addEventListener('click', async () => {
 $('#qr-dialog button').addEventListener('click', () => $('#qr-dialog').close()); $('#copy-dialog button').addEventListener('click', () => $('#copy-dialog').close());
 window.addEventListener('beforeunload', event => { if (state.busy || state.session?.incoming) { event.preventDefault(); event.returnValue = ''; } });
 window.addEventListener('pagehide', () => {
+  discardPairOffer();
   nearby.stop();
   state.link?.dispose(); state.session?.dispose(); state.chat?.dispose();
   state.history?.dispose();

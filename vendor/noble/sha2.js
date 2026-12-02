@@ -5,9 +5,9 @@
  * {@link https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf | FIPS 180-4}.
  * @module
  */
-import { Chi, HashMD, Maj, SHA224_IV, SHA256_IV, SHA384_IV, SHA512_IV } from "./_md.js?v=nearby3";
-import * as u64 from "./_u64.js?v=nearby3";
-import { clean, createHasher, oidNist, rotr } from "./utils.js?v=nearby3";
+import { Chi, HashMD, Maj, SHA224_IV, SHA256_IV, SHA384_IV, SHA512_IV } from "./_md.js?v=nearby4";
+import * as u64 from "./_u64.js?v=nearby4";
+import { clean, createHasher, oidNist, rotr } from "./utils.js?v=nearby4";
 /**
  * SHA-224 / SHA-256 round constants from RFC 6234 §5.1: the first 32 bits
  * of the cube roots of the first 64 primes (2..311).

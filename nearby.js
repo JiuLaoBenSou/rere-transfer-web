@@ -1,5 +1,5 @@
-import { apiURL } from './app-config.js?v=nearby3';
-import { deviceKind } from './device-profile.js?v=nearby3';
+import { apiURL } from './app-config.js?v=nearby4';
+import { deviceKind } from './device-profile.js?v=nearby4';
 
 const HIDE = 'rere-hide-nearby-v1';
 
@@ -22,7 +22,7 @@ export class NearbyClient {
       method:'POST',
       headers:{'Content-Type':'application/json', Authorization:'Bearer '+this.token},
       body:JSON.stringify({action, kind:deviceKind(), visible:!this.hidden,
-        ...(action==='snapshot'?{browser:this.profile.id, alias:this.profile.alias, autoConnect:this.autoConnect}:{}), ...fields}),
+        ...(action==='snapshot'?{browser:this.profile.id, alias:this.profile.alias, autoConnect:this.autoConnect&&!this.pairing}:{}), ...fields}),
       ...(options.keepalive?{keepalive:true}:{signal:AbortSignal.timeout(8000)})
     });
     const result = await response.json();

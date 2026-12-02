@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Pasa fotos, vídeos y archivos entre iPhone, Android, Windows y Mac por la misma Wi-Fi o red local. Gratis, sin instalar apps ni registrarte. Conexión a internet para vincular.">
   <title>Transferir archivos entre móvil y PC gratis | WarmDrop</title><link rel="canonical" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby3"><script type="module" src="./workspace.js?v=nearby3"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby4"><script type="module" src="./workspace.js?v=nearby4"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -22,28 +22,28 @@
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Conectar dispositivos cercanos</h2><p>Hasta 6 dispositivos · Misma red</p></div></div>
-        <button id="create-room" class="primary">Crear sala</button>
         <button id="show-pair-code" type="button" class="secondary">Usar código de emparejamiento</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
-          <h2 id="pair-dialog-title">Usar código de emparejamiento</h2><p>Crea una sala en el otro dispositivo e introduce el código que aparece allí.</p>
-          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">Código de emparejamiento de 6 dígitos</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Introduzca un código de 6 dígitos"><button class="secondary">Conectar</button></form>
+          <h2 id="pair-dialog-title">Usar código de emparejamiento</h2>
+          <div class="my-pairing"><span id="my-pair-code-label">Mi código de emparejamiento</span><output id="my-pair-code" aria-labelledby="my-pair-code-label" aria-live="polite"></output><button id="new-my-pair-code" type="button" class="secondary" hidden="">Obtener un nuevo código</button></div>
+          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">Introduce el código del otro dispositivo</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Introduce el código del otro dispositivo"><button class="secondary">Conectar</button></form>
           <p id="pair-error" class="error-line" role="alert" hidden=""></p>
-          <button id="create-from-pair-dialog" type="button" class="secondary">Crear sala</button><button id="close-pair-code" type="button" class="quiet">Cerrar</button>
+          <button id="close-pair-code" type="button" class="quiet">Cerrar</button>
         </dialog>
         <span class="connection-state" id="connection-label" role="status">No conectado</span>
-        <div id="room-details" class="room-details" aria-label="Estado de la sala" hidden="">
+        <div id="room-details" class="room-details" aria-label="Estado de la conexión" hidden="">
           <div class="room-header">
             <div class="room-identity"><strong id="self-device"></strong><button id="rename-device" class="quiet">Renombrar</button><div id="active-room-status"></div></div>
-            <div class="room-tools"><span id="room-expiry" hidden=""></span><button id="copy-diagnostics" class="quiet" hidden="">Copiar diagnóstico</button><button id="reconnect" class="quiet" hidden="">Reconectar</button><button id="leave-room" class="quiet">Salir de la sala</button></div>
+            <div class="room-tools"><span id="room-expiry" hidden=""></span><button id="copy-diagnostics" class="quiet" hidden="">Copiar diagnóstico</button><button id="reconnect" class="quiet" hidden="">Reconectar</button><button id="leave-room" class="quiet">Desconectar</button></div>
           </div>
           <div class="room-invite" id="room-invite">
-            <details id="invite-options" open=""><summary>Código de emparejamiento</summary><div id="pairing-panel"><output id="pairing-code" aria-label="Código de emparejamiento de 6 dígitos de esta habitación"></output><div class="code-meta"><p id="pairing-status" role="status"></p><button id="refresh-pair-code" class="secondary" hidden="">Obtener un nuevo código</button></div></div></details>
+            <details id="invite-options" open=""><summary>Código de emparejamiento</summary><div id="pairing-panel"><output id="pairing-code" aria-label="Código de emparejamiento actual"></output><div class="code-meta"><p id="pairing-status" role="status"></p><button id="refresh-pair-code" class="secondary" hidden="">Obtener un nuevo código</button></div></div></details>
             <div class="room-invite-actions"><button id="show-qr" class="secondary">Escanear con el móvil</button><button id="copy-link" class="secondary">Copiar enlace</button></div>
             <input id="invite-link" type="hidden">
           </div>
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
-        <details class="join-link-option"><summary>Usar un enlace de sala existente</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">Enlace de sala</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="Pega el enlace completo de la sala"><button class="secondary">Unirse a la sala</button></form></details>
+        <details class="join-link-option"><summary>Usar un enlace de conexión</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">Enlace de conexión</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="Pegar enlace de conexión"><button class="secondary">Conectar</button></form></details>
       </section>
       <p id="compatibility-note" class="prototype-note">Transfiere archivos entre móvil y PC, incluidos iPhone y Windows. Misma red local, sin instalar apps.</p>
       <p id="room-error" class="error-line" role="alert" hidden=""></p>
@@ -51,7 +51,7 @@
       <div class="workspace">
         <section id="text-panel" class="panel-body chat-panel" aria-labelledby="conversation-heading">
           <div class="chat-heading"><h2 id="conversation-heading">Transferencia de archivos</h2></div>
-          <details id="room-files" class="room-files" hidden=""><summary>Archivos de la sala</summary><p id="room-files-note" class="room-files-note">Compartidos en esta sala. Recibe solo lo que necesites; un dispositivo con una copia debe seguir conectado.</p><div id="room-file-list" class="room-file-list" aria-live="polite"></div><div id="previous-files" class="room-file-list"></div><button id="clear-inbox" class="quiet" hidden="">Borrar los archivos recibidos</button></details>
+          <details id="room-files" class="room-files" hidden=""><summary>Archivos compartidos</summary><p id="room-files-note" class="room-files-note">Recibe cuando quieras. Un dispositivo con el archivo debe seguir conectado.</p><div id="room-file-list" class="room-file-list" aria-live="polite"></div><div id="previous-files" class="room-file-list"></div><button id="clear-inbox" class="quiet" hidden="">Borrar los archivos recibidos</button></details>
           <div id="drop-zone" class="chat-window" aria-describedby="chat-empty">
             <div id="chat-empty" class="chat-empty"><svg aria-hidden="true"><use href="#icon-file"></use></svg><p>Suelta los archivos aquí o pulsa «+» para elegirlos</p></div>
             <div id="chat-log" class="chat-log" role="log" aria-label="Mensajes en esta sala" aria-live="polite" tabindex="0"></div>
@@ -82,7 +82,7 @@
     </main>
     <footer class="site-footer"><nav class="site-links" aria-label="Navegación del sitio"><a href="./en.html" hreflang="en" lang="en">English</a><a href="./zh-TW.html" hreflang="zh-TW" lang="zh-TW">ZH-TW</a><a href="./ja.html" hreflang="ja" lang="ja">JA</a><a href="./ko.html" hreflang="ko" lang="ko">KO</a><a href="./es.html" hreflang="es" lang="es">ES</a><a href="./fr.html" hreflang="fr" lang="fr">FR</a><a href="./de.html" hreflang="de" lang="de">DE</a><a href="./pt.html" hreflang="pt" lang="pt">PT</a><a href="./about-es.html" target="_blank" rel="noopener">Acerca de</a><a href="./contact-es.html" target="_blank" rel="noopener">Contacto</a><a href="./privacy-es.html" target="_blank" rel="noopener">Política de privacidad</a><a href="./how-to-use-es.html" target="_blank" rel="noopener">Cómo usar</a></nav><div class="footer-meta"><span>© 2026 Foster Fei · WarmDrop</span><a href="mailto:fanghong1994@gmail.com">fanghong1994@gmail.com</a></div></footer>
   </div>
-  <dialog id="qr-dialog"><h2>Escanear para unirse a la sala</h2><img id="qr-image" alt="Código QR de la sala actual" width="220" height="220"><p id="qr-note">Comprobando acceso…</p><button class="primary">Cerrar</button></dialog>
+  <dialog id="qr-dialog"><h2>Conectar con código QR</h2><img id="qr-image" alt="Código QR de conexión" width="220" height="220"><p id="qr-note">Comprobando acceso…</p><button class="primary">Cerrar</button></dialog>
   <dialog id="copy-dialog"><h2>Copiar manualmente</h2><p>Su navegador bloqueó la copia automática. Seleccione y copie el texto a continuación.</p><textarea readonly="" aria-label="Contenido para copiar"></textarea><button class="primary">Cerrar</button></dialog>
   <dialog id="image-dialog" aria-labelledby="image-dialog-name"><h2 id="image-dialog-name"></h2><img alt=""><form method="dialog"><button class="secondary">Cerrar</button></form></dialog>
 <dialog id="name-dialog"><h2>Nombre este dispositivo</h2><form id="name-form"><label for="device-name">Nombre del dispositivo</label><input id="device-name" maxlength="24" required="" autocomplete="off"><p id="name-error" role="alert"></p><div class="actions"><button class="primary">Guardar</button><button id="cancel-name" type="button" class="quiet">Cancelar</button></div></form></dialog>

@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="iPhone・AndroidとWindows・Mac間で写真、動画、ファイルを無料転送。同じWi-FiやLANでブラウザを開き、QRコードかペアリングコードで接続。アプリ・登録不要。接続にはインターネットを使い、ファイルは端末間で直接転送します。">
   <title>スマホとパソコンのファイル転送｜無料・アプリ不要 - WarmDrop</title><link rel="canonical" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby3"><script type="module" src="./workspace.js?v=nearby3"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby4"><script type="module" src="./workspace.js?v=nearby4"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -22,28 +22,28 @@
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">近くのデバイスを接続する</h2><p>最大 6 台のデバイス · 同一ネットワーク</p></div></div>
-        <button id="create-room" class="primary">ルームを作成</button>
         <button id="show-pair-code" type="button" class="secondary">ペアリングコードを使う</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
-          <h2 id="pair-dialog-title">ペアリングコードを使う</h2><p>もう一方のデバイスでルームを作成し、表示されたコードを入力してください。</p>
-          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">6桁のペアリングコード</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="6桁のコードを入力してください"><button class="secondary">接続</button></form>
+          <h2 id="pair-dialog-title">ペアリングコードを使う</h2>
+          <div class="my-pairing"><span id="my-pair-code-label">自分のペアリングコード</span><output id="my-pair-code" aria-labelledby="my-pair-code-label" aria-live="polite"></output><button id="new-my-pair-code" type="button" class="secondary" hidden="">新しいコードを取得します</button></div>
+          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">相手のコードを入力</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="相手のコードを入力"><button class="secondary">接続</button></form>
           <p id="pair-error" class="error-line" role="alert" hidden=""></p>
-          <button id="create-from-pair-dialog" type="button" class="secondary">ルームを作成</button><button id="close-pair-code" type="button" class="quiet">閉じる</button>
+          <button id="close-pair-code" type="button" class="quiet">閉じる</button>
         </dialog>
         <span class="connection-state" id="connection-label" role="status">接続されていません</span>
-        <div id="room-details" class="room-details" aria-label="ルームの状態" hidden="">
+        <div id="room-details" class="room-details" aria-label="接続状態" hidden="">
           <div class="room-header">
             <div class="room-identity"><strong id="self-device"></strong><button id="rename-device" class="quiet">名前を変更</button><div id="active-room-status"></div></div>
-            <div class="room-tools"><span id="room-expiry" hidden=""></span><button id="copy-diagnostics" class="quiet" hidden="">コピー診断</button><button id="reconnect" class="quiet" hidden="">再接続</button><button id="leave-room" class="quiet">ルームから退出</button></div>
+            <div class="room-tools"><span id="room-expiry" hidden=""></span><button id="copy-diagnostics" class="quiet" hidden="">コピー診断</button><button id="reconnect" class="quiet" hidden="">再接続</button><button id="leave-room" class="quiet">切断</button></div>
           </div>
           <div class="room-invite" id="room-invite">
-            <details id="invite-options" open=""><summary>ペアリングコード</summary><div id="pairing-panel"><output id="pairing-code" aria-label="この部屋の6桁のペアリングコード"></output><div class="code-meta"><p id="pairing-status" role="status"></p><button id="refresh-pair-code" class="secondary" hidden="">新しいコードを取得します</button></div></div></details>
+            <details id="invite-options" open=""><summary>ペアリングコード</summary><div id="pairing-panel"><output id="pairing-code" aria-label="現在のペアリングコード"></output><div class="code-meta"><p id="pairing-status" role="status"></p><button id="refresh-pair-code" class="secondary" hidden="">新しいコードを取得します</button></div></div></details>
             <div class="room-invite-actions"><button id="show-qr" class="secondary">スマートフォンでスキャン</button><button id="copy-link" class="secondary">リンクをコピー</button></div>
             <input id="invite-link" type="hidden">
           </div>
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
-        <details class="join-link-option"><summary>既存のルームリンクを使用する</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">ルームリンク</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="完全なルームリンクを貼り付けてください"><button class="secondary">ルームに参加</button></form></details>
+        <details class="join-link-option"><summary>接続リンクを使う</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">接続リンク</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="接続リンクを貼り付け"><button class="secondary">接続</button></form></details>
       </section>
       <p id="compatibility-note" class="prototype-note">スマホとパソコンでファイル転送。iPhoneとWindowsに対応。同じLANで、アプリ不要。</p>
       <p id="room-error" class="error-line" role="alert" hidden=""></p>
@@ -51,7 +51,7 @@
       <div class="workspace">
         <section id="text-panel" class="panel-body chat-panel" aria-labelledby="conversation-heading">
           <div class="chat-heading"><h2 id="conversation-heading">ファイル転送</h2></div>
-          <details id="room-files" class="room-files" hidden=""><summary>ルームのファイル</summary><p id="room-files-note" class="room-files-note">ルーム内で共有されます。必要なファイルだけ受信できます。コピーを持つ端末はオンラインにしてください。</p><div id="room-file-list" class="room-file-list" aria-live="polite"></div><div id="previous-files" class="room-file-list"></div><button id="clear-inbox" class="quiet" hidden="">受信ファイルを消去</button></details>
+          <details id="room-files" class="room-files" hidden=""><summary>共有ファイル</summary><p id="room-files-note" class="room-files-note">必要なときに受信できます。ファイルを持つデバイスはオンラインのままにしてください。</p><div id="room-file-list" class="room-file-list" aria-live="polite"></div><div id="previous-files" class="room-file-list"></div><button id="clear-inbox" class="quiet" hidden="">受信ファイルを消去</button></details>
           <div id="drop-zone" class="chat-window" aria-describedby="chat-empty">
             <div id="chat-empty" class="chat-empty"><svg aria-hidden="true"><use href="#icon-file"></use></svg><p>ここにファイルをドロップするか「＋」で選択</p></div>
             <div id="chat-log" class="chat-log" role="log" aria-label="このルームのメッセージ" aria-live="polite" tabindex="0"></div>
@@ -82,7 +82,7 @@
     </main>
     <footer class="site-footer"><nav class="site-links" aria-label="サイトナビゲーション"><a href="./en.html" hreflang="en" lang="en">English</a><a href="./zh-TW.html" hreflang="zh-TW" lang="zh-TW">ZH-TW</a><a href="./ja.html" hreflang="ja" lang="ja">JA</a><a href="./ko.html" hreflang="ko" lang="ko">KO</a><a href="./es.html" hreflang="es" lang="es">ES</a><a href="./fr.html" hreflang="fr" lang="fr">FR</a><a href="./de.html" hreflang="de" lang="de">DE</a><a href="./pt.html" hreflang="pt" lang="pt">PT</a><a href="./about-ja.html" target="_blank" rel="noopener">このサイトについて</a><a href="./contact-ja.html" target="_blank" rel="noopener">お問い合わせ</a><a href="./privacy-ja.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="./how-to-use-ja.html" target="_blank" rel="noopener">使い方</a></nav><div class="footer-meta"><span>© 2026 Foster Fei · WarmDrop</span><a href="mailto:fanghong1994@gmail.com">fanghong1994@gmail.com</a></div></footer>
   </div>
-  <dialog id="qr-dialog"><h2>スキャンしてルームに参加します</h2><img id="qr-image" alt="現在の部屋の QR コード" width="220" height="220"><p id="qr-note">アクセスを確認しています…</p><button class="primary">閉じる</button></dialog>
+  <dialog id="qr-dialog"><h2>QRコードで接続</h2><img id="qr-image" alt="接続用QRコード" width="220" height="220"><p id="qr-note">アクセスを確認しています…</p><button class="primary">閉じる</button></dialog>
   <dialog id="copy-dialog"><h2>手動コピー</h2><p>ブラウザが自動コピーをブロックしました。以下のテキストを選択してコピーします。</p><textarea readonly="" aria-label="コピーする内容"></textarea><button class="primary">閉じる</button></dialog>
   <dialog id="image-dialog" aria-labelledby="image-dialog-name"><h2 id="image-dialog-name"></h2><img alt=""><form method="dialog"><button class="secondary">閉じる</button></form></dialog>
 <dialog id="name-dialog"><h2>このデバイスに名前を付けます</h2><form id="name-form"><label for="device-name">デバイス名</label><input id="device-name" maxlength="24" required="" autocomplete="off"><p id="name-error" role="alert"></p><div class="actions"><button class="primary">保存</button><button id="cancel-name" type="button" class="quiet">キャンセル</button></div></form></dialog>

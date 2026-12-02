@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="같은 Wi-Fi 또는 로컬 네트워크에서 iPhone, Android, Windows, Mac 간 사진, 동영상, 파일을 무료로 전송하세요. 브라우저에서 QR이나 코드로 연결하며 앱 설치와 가입이 필요 없습니다. 연결에는 인터넷을 사용하고 파일은 기기 간 직접 전송합니다.">
   <title>휴대폰 PC 파일 전송 | 무료·앱 설치 없이 - WarmDrop</title><link rel="canonical" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby3"><script type="module" src="./workspace.js?v=nearby3"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby4"><script type="module" src="./workspace.js?v=nearby4"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -22,28 +22,28 @@
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">주변 장치 연결</h2><p>최대 6개 장치 · 동일한 네트워크</p></div></div>
-        <button id="create-room" class="primary">방 만들기</button>
         <button id="show-pair-code" type="button" class="secondary">페어링 코드 사용</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
-          <h2 id="pair-dialog-title">페어링 코드 사용</h2><p>다른 기기에서 방을 만들고 표시된 코드를 입력하세요.</p>
-          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">6자리 페어링 코드</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="6자리 코드를 입력하세요"><button class="secondary">연결</button></form>
+          <h2 id="pair-dialog-title">페어링 코드 사용</h2>
+          <div class="my-pairing"><span id="my-pair-code-label">내 페어링 코드</span><output id="my-pair-code" aria-labelledby="my-pair-code-label" aria-live="polite"></output><button id="new-my-pair-code" type="button" class="secondary" hidden="">새 코드 받기</button></div>
+          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">다른 기기의 코드 입력</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="다른 기기의 코드 입력"><button class="secondary">연결</button></form>
           <p id="pair-error" class="error-line" role="alert" hidden=""></p>
-          <button id="create-from-pair-dialog" type="button" class="secondary">방 만들기</button><button id="close-pair-code" type="button" class="quiet">닫기</button>
+          <button id="close-pair-code" type="button" class="quiet">닫기</button>
         </dialog>
         <span class="connection-state" id="connection-label" role="status">연결되지 않음</span>
-        <div id="room-details" class="room-details" aria-label="방 상태" hidden="">
+        <div id="room-details" class="room-details" aria-label="연결 상태" hidden="">
           <div class="room-header">
             <div class="room-identity"><strong id="self-device"></strong><button id="rename-device" class="quiet">이름 변경</button><div id="active-room-status"></div></div>
-            <div class="room-tools"><span id="room-expiry" hidden=""></span><button id="copy-diagnostics" class="quiet" hidden="">진단 복사</button><button id="reconnect" class="quiet" hidden="">다시 연결</button><button id="leave-room" class="quiet">방 나가기</button></div>
+            <div class="room-tools"><span id="room-expiry" hidden=""></span><button id="copy-diagnostics" class="quiet" hidden="">진단 복사</button><button id="reconnect" class="quiet" hidden="">다시 연결</button><button id="leave-room" class="quiet">연결 끊기</button></div>
           </div>
           <div class="room-invite" id="room-invite">
-            <details id="invite-options" open=""><summary>페어링 코드</summary><div id="pairing-panel"><output id="pairing-code" aria-label="이 방의 페어링 코드 6자리"></output><div class="code-meta"><p id="pairing-status" role="status"></p><button id="refresh-pair-code" class="secondary" hidden="">새 코드 받기</button></div></div></details>
+            <details id="invite-options" open=""><summary>페어링 코드</summary><div id="pairing-panel"><output id="pairing-code" aria-label="현재 페어링 코드"></output><div class="code-meta"><p id="pairing-status" role="status"></p><button id="refresh-pair-code" class="secondary" hidden="">새 코드 받기</button></div></div></details>
             <div class="room-invite-actions"><button id="show-qr" class="secondary">휴대폰으로 스캔</button><button id="copy-link" class="secondary">링크 복사</button></div>
             <input id="invite-link" type="hidden">
           </div>
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
-        <details class="join-link-option"><summary>기존 룸 링크 사용</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">룸링크</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="전체 회의실 링크 붙여넣기"><button class="secondary">방 참여</button></form></details>
+        <details class="join-link-option"><summary>연결 링크 사용</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">연결 링크</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="연결 링크 붙여넣기"><button class="secondary">연결</button></form></details>
       </section>
       <p id="compatibility-note" class="prototype-note">휴대폰과 PC 간 파일 전송. iPhone과 Windows 지원. 같은 로컬 네트워크에서 설치 없이.</p>
       <p id="room-error" class="error-line" role="alert" hidden=""></p>
@@ -51,7 +51,7 @@
       <div class="workspace">
         <section id="text-panel" class="panel-body chat-panel" aria-labelledby="conversation-heading">
           <div class="chat-heading"><h2 id="conversation-heading">파일 전송</h2></div>
-          <details id="room-files" class="room-files" hidden=""><summary>방 파일</summary><p id="room-files-note" class="room-files-note">방에서 공유됩니다. 필요한 파일만 받으세요. 사본을 가진 기기가 온라인 상태여야 합니다.</p><div id="room-file-list" class="room-file-list" aria-live="polite"></div><div id="previous-files" class="room-file-list"></div><button id="clear-inbox" class="quiet" hidden="">받은 파일 지우기</button></details>
+          <details id="room-files" class="room-files" hidden=""><summary>공유 파일</summary><p id="room-files-note" class="room-files-note">필요할 때 받으세요. 파일이 있는 기기는 온라인 상태를 유지해야 합니다.</p><div id="room-file-list" class="room-file-list" aria-live="polite"></div><div id="previous-files" class="room-file-list"></div><button id="clear-inbox" class="quiet" hidden="">받은 파일 지우기</button></details>
           <div id="drop-zone" class="chat-window" aria-describedby="chat-empty">
             <div id="chat-empty" class="chat-empty"><svg aria-hidden="true"><use href="#icon-file"></use></svg><p>파일을 여기에 놓거나 ‘＋’를 눌러 선택하세요</p></div>
             <div id="chat-log" class="chat-log" role="log" aria-label="이 방의 메시지" aria-live="polite" tabindex="0"></div>
@@ -82,7 +82,7 @@
     </main>
     <footer class="site-footer"><nav class="site-links" aria-label="사이트 탐색"><a href="./en.html" hreflang="en" lang="en">English</a><a href="./zh-TW.html" hreflang="zh-TW" lang="zh-TW">ZH-TW</a><a href="./ja.html" hreflang="ja" lang="ja">JA</a><a href="./ko.html" hreflang="ko" lang="ko">KO</a><a href="./es.html" hreflang="es" lang="es">ES</a><a href="./fr.html" hreflang="fr" lang="fr">FR</a><a href="./de.html" hreflang="de" lang="de">DE</a><a href="./pt.html" hreflang="pt" lang="pt">PT</a><a href="./about-ko.html" target="_blank" rel="noopener">소개</a><a href="./contact-ko.html" target="_blank" rel="noopener">문의</a><a href="./privacy-ko.html" target="_blank" rel="noopener">개인정보 처리방침</a><a href="./how-to-use-ko.html" target="_blank" rel="noopener">사용 방법</a></nav><div class="footer-meta"><span>© 2026 Foster Fei · WarmDrop</span><a href="mailto:fanghong1994@gmail.com">fanghong1994@gmail.com</a></div></footer>
   </div>
-  <dialog id="qr-dialog"><h2>방에 참여하려면 스캔하세요.</h2><img id="qr-image" alt="현재 방의 QR 코드" width="220" height="220"><p id="qr-note">액세스 확인 중…</p><button class="primary">닫기</button></dialog>
+  <dialog id="qr-dialog"><h2>QR 코드로 연결</h2><img id="qr-image" alt="연결 QR 코드" width="220" height="220"><p id="qr-note">액세스 확인 중…</p><button class="primary">닫기</button></dialog>
   <dialog id="copy-dialog"><h2>수동으로 복사</h2><p>브라우저가 자동 복사를 차단했습니다. 아래 텍스트를 선택하여 복사하세요.</p><textarea readonly="" aria-label="복사할 콘텐츠"></textarea><button class="primary">닫기</button></dialog>
   <dialog id="image-dialog" aria-labelledby="image-dialog-name"><h2 id="image-dialog-name"></h2><img alt=""><form method="dialog"><button class="secondary">닫기</button></form></dialog>
 <dialog id="name-dialog"><h2>이 장치의 이름을 지정하세요.</h2><form id="name-form"><label for="device-name">장치 이름</label><input id="device-name" maxlength="24" required="" autocomplete="off"><p id="name-error" role="alert"></p><div class="actions"><button class="primary">저장</button><button id="cancel-name" type="button" class="quiet">취소</button></div></form></dialog>

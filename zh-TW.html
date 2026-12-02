@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="免費手機電腦檔案傳輸工具，支援 iPhone、Android、Windows 和 Mac 互傳照片、影片、文件與文字。在同一 Wi-Fi 或區域網路開啟網頁，掃碼或輸入配對碼即可傳輸，免安裝、免註冊。配對需要連網，檔案在裝置間直接傳送，不上傳伺服器。">
   <title>手機電腦互傳檔案｜免費區域網路傳輸、免安裝 - 熱熱傳</title><link rel="canonical" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby3"><script type="module" src="./workspace.js?v=nearby3"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby4"><script type="module" src="./workspace.js?v=nearby4"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -22,28 +22,28 @@
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">連線身邊的裝置</h2><p>最多 6 臺 · 同一網路</p></div></div>
-        <button id="create-room" class="primary">建立房間</button>
         <button id="show-pair-code" type="button" class="secondary">使用配對碼</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
-          <h2 id="pair-dialog-title">使用配對碼</h2><p>請在另一台裝置上建立房間，再輸入顯示的配對碼。</p>
-          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">6位配對碼</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="輸入 6 位配對碼"><button class="secondary">連線</button></form>
+          <h2 id="pair-dialog-title">使用配對碼</h2>
+          <div class="my-pairing"><span id="my-pair-code-label">我的配對碼</span><output id="my-pair-code" aria-labelledby="my-pair-code-label" aria-live="polite"></output><button id="new-my-pair-code" type="button" class="secondary" hidden="">獲取新配對碼</button></div>
+          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">輸入對方的配對碼</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="輸入對方的配對碼"><button class="secondary">連線</button></form>
           <p id="pair-error" class="error-line" role="alert" hidden=""></p>
-          <button id="create-from-pair-dialog" type="button" class="secondary">建立房間</button><button id="close-pair-code" type="button" class="quiet">關閉</button>
+          <button id="close-pair-code" type="button" class="quiet">關閉</button>
         </dialog>
         <span class="connection-state" id="connection-label" role="status">尚未連線</span>
-        <div id="room-details" class="room-details" aria-label="房間狀態" hidden="">
+        <div id="room-details" class="room-details" aria-label="連線狀態" hidden="">
           <div class="room-header">
             <div class="room-identity"><strong id="self-device"></strong><button id="rename-device" class="quiet">重新命名</button><div id="active-room-status"></div></div>
-            <div class="room-tools"><span id="room-expiry" hidden=""></span><button id="copy-diagnostics" class="quiet" hidden="">複製連線診斷</button><button id="reconnect" class="quiet" hidden="">重新連線</button><button id="leave-room" class="quiet">離開房間</button></div>
+            <div class="room-tools"><span id="room-expiry" hidden=""></span><button id="copy-diagnostics" class="quiet" hidden="">複製連線診斷</button><button id="reconnect" class="quiet" hidden="">重新連線</button><button id="leave-room" class="quiet">中斷連線</button></div>
           </div>
           <div class="room-invite" id="room-invite">
-            <details id="invite-options" open=""><summary>配對碼</summary><div id="pairing-panel"><output id="pairing-code" aria-label="本房間的6位配對碼"></output><div class="code-meta"><p id="pairing-status" role="status"></p><button id="refresh-pair-code" class="secondary" hidden="">獲取新配對碼</button></div></div></details>
+            <details id="invite-options" open=""><summary>配對碼</summary><div id="pairing-panel"><output id="pairing-code" aria-label="目前的配對碼"></output><div class="code-meta"><p id="pairing-status" role="status"></p><button id="refresh-pair-code" class="secondary" hidden="">獲取新配對碼</button></div></div></details>
             <div class="room-invite-actions"><button id="show-qr" class="secondary">手機掃碼</button><button id="copy-link" class="secondary">複製鏈接</button></div>
             <input id="invite-link" type="hidden">
           </div>
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
-        <details class="join-link-option"><summary>使用已有房間鏈接</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">房間鏈接</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="粘貼完整房間鏈接"><button class="secondary">加入房間</button></form></details>
+        <details class="join-link-option"><summary>使用連線連結</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">連線連結</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="貼上連線連結"><button class="secondary">連線</button></form></details>
       </section>
       <p id="compatibility-note" class="prototype-note">手機電腦互傳檔案，支援 iPhone 與 Windows。同一區域網路，免安裝。</p>
       <p id="room-error" class="error-line" role="alert" hidden=""></p>
@@ -51,7 +51,7 @@
       <div class="workspace">
         <section id="text-panel" class="panel-body chat-panel" aria-labelledby="conversation-heading">
           <div class="chat-heading"><h2 id="conversation-heading">檔案傳輸</h2></div>
-          <details id="room-files" class="room-files" hidden=""><summary>房間檔案</summary><p id="room-files-note" class="room-files-note">房內共享，按需接收。持有檔案的裝置需保持在線。</p><div id="room-file-list" class="room-file-list" aria-live="polite"></div><div id="previous-files" class="room-file-list"></div><button id="clear-inbox" class="quiet" hidden="">清空已接收檔案</button></details>
+          <details id="room-files" class="room-files" hidden=""><summary>共享檔案</summary><p id="room-files-note" class="room-files-note">按需接收。持有檔案的裝置需保持在線。</p><div id="room-file-list" class="room-file-list" aria-live="polite"></div><div id="previous-files" class="room-file-list"></div><button id="clear-inbox" class="quiet" hidden="">清空已接收檔案</button></details>
           <div id="drop-zone" class="chat-window" aria-describedby="chat-empty">
             <div id="chat-empty" class="chat-empty"><svg aria-hidden="true"><use href="#icon-file"></use></svg><p>拖入檔案，或點「＋」選擇檔案</p></div>
             <div id="chat-log" class="chat-log" role="log" aria-label="當前房間聊天消息" aria-live="polite" tabindex="0"></div>
@@ -82,7 +82,7 @@
     </main>
     <footer class="site-footer"><nav class="site-links" aria-label="網站導航"><a href="./en.html" hreflang="en" lang="en">English</a><a href="./zh-TW.html" hreflang="zh-TW" lang="zh-TW">ZH-TW</a><a href="./ja.html" hreflang="ja" lang="ja">JA</a><a href="./ko.html" hreflang="ko" lang="ko">KO</a><a href="./es.html" hreflang="es" lang="es">ES</a><a href="./fr.html" hreflang="fr" lang="fr">FR</a><a href="./de.html" hreflang="de" lang="de">DE</a><a href="./pt.html" hreflang="pt" lang="pt">PT</a><a href="./about-zh-TW.html" target="_blank" rel="noopener">關於</a><a href="./contact-zh-TW.html" target="_blank" rel="noopener">聯絡</a><a href="./privacy-zh-TW.html" target="_blank" rel="noopener">隱私權政策</a><a href="./how-to-use-zh-TW.html" target="_blank" rel="noopener">使用說明</a></nav><div class="footer-meta"><span>© 2026 Foster Fei · 熱熱傳</span><a href="mailto:fanghong1994@gmail.com">fanghong1994@gmail.com</a></div></footer>
   </div>
-  <dialog id="qr-dialog"><h2>掃碼加入房間</h2><img id="qr-image" alt="當前房間鏈接二維碼" width="220" height="220"><p id="qr-note">正在檢查訪問方式…</p><button class="primary">關閉</button></dialog>
+  <dialog id="qr-dialog"><h2>掃碼連線</h2><img id="qr-image" alt="連線 QR 碼" width="220" height="220"><p id="qr-note">正在檢查訪問方式…</p><button class="primary">關閉</button></dialog>
   <dialog id="copy-dialog"><h2>請手動複製</h2><p>瀏覽器未允許自動複製，可全選下面的內容。</p><textarea readonly="" aria-label="待複製內容"></textarea><button class="primary">關閉</button></dialog>
   <dialog id="image-dialog" aria-labelledby="image-dialog-name"><h2 id="image-dialog-name"></h2><img alt=""><form method="dialog"><button class="secondary">關閉</button></form></dialog>
 <dialog id="name-dialog"><h2>給這臺裝置起個名字</h2><form id="name-form"><label for="device-name">裝置名稱</label><input id="device-name" maxlength="24" required="" autocomplete="off"><p id="name-error" role="alert"></p><div class="actions"><button class="primary">保存</button><button id="cancel-name" type="button" class="quiet">取消</button></div></form></dialog>
