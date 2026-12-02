@@ -1,8 +1,9 @@
-import { apiURL } from './app-config.js?v=nearby1';
-import { deviceKind } from './device-profile.js?v=nearby1';
+import { apiURL } from './app-config.js?v=nearby2';
+import { deviceKind } from './device-profile.js?v=nearby2';
 
 const STORE = 'rere-remembered-devices-v1';
 const HIDE = 'rere-hide-nearby-v1';
+const BROWSER = 'rere-remembered-browser-v1';
 const KEY = /^[a-f0-9]{64}$/;
 export const MAX_SAVED = 6;
 const randomHex = size => Array.from(crypto.getRandomValues(new Uint8Array(size)), value => value.toString(16).padStart(2, '0')).join('');
@@ -11,17 +12,27 @@ export class NearbyClient {
   constructor(storage, onUpdate) {
     this.storage = storage; this.onUpdate = onUpdate;
     this.token = randomHex(16); this.contacts = new Map();
-    this.active = false; this.snapshots = []; this.error = ''; this.suffix = '';
+    this.active = false; this.snapshots = []; this.error = ''; this.suffix = ''; this.id = '';
+    this.autoConnect = true;
     try {
       const values = JSON.parse(storage?.getItem(STORE) || '[]');
       for (const record of values.slice(0, MAX_SAVED)) if (typeof record?.key === 'string' && KEY.test(record.key) && typeof record.label === 'string') this.contacts.set(record.key, record);
       this.hidden = storage?.getItem(HIDE) === '1';
     } catch { this.hidden = false; }
   }
+  browserMarker() {
+    try {
+      const existing = this.storage?.getItem(BROWSER);
+      if (/^[a-f0-9]{32}$/.test(existing)) return existing;
+      this.storage?.setItem(BROWSER, randomHex(16));
+      return this.storage?.getItem(BROWSER);
+    } catch { return undefined; }
+  }
   async request(action, fields = {}, options = {}) {
+    const remembered = action === 'snapshot' && this.contacts.size;
     const response = await fetch(apiURL('/api/nearby'), {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + this.token },
-      body: JSON.stringify({ action, kind: deviceKind(), visible: !this.hidden, pairs: [...this.contacts.keys()], ...fields }),
+      body: JSON.stringify({ action, kind: deviceKind(), visible: !this.hidden, pairs: [...this.contacts.keys()], ...(remembered ? {browser:this.browserMarker(),autoConnect:this.autoConnect} : {}), ...fields }),
       ...(options.keepalive ? {keepalive:true} : {signal:AbortSignal.timeout(8000)}),
     });
     const result = await response.json();
@@ -30,6 +41,7 @@ export class NearbyClient {
   }
   save(key, peer) {
     if (!KEY.test(key) || (!this.contacts.has(key) && this.contacts.size >= MAX_SAVED)) return false;
+    this.browserMarker();
     this.contacts.set(key, { key, label: peer.label, kind: peer.kind, customName: peer.customName });
     this.persist(); return true;
   }
@@ -65,7 +77,7 @@ export class NearbyClient {
     clearTimeout(this.timer);
     this.pending = this.request('snapshot').then(result => {
       if (!this.active) return;
-      this.snapshots = Array.isArray(result.snapshots) ? result.snapshots : []; this.suffix = result.suffix; this.error = '';
+      this.snapshots = Array.isArray(result.snapshots) ? result.snapshots : []; this.suffix = result.suffix; this.id = result.id; this.error = '';
     }).catch(error => {
       this.snapshots = []; this.error = error.message;
     }).finally(() => {

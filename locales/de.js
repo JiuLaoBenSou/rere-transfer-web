@@ -1,4 +1,6 @@
 export default {
+  "浏览器会保存随机标记，用于识别同一个浏览器的多个标签页。设备在线时，服务为每组记住的设备使用各自的临时摘要。": "Der Browser speichert eine zufällige Kennung, damit seine Tabs nicht als verschiedene Geräte gelten. Der Dienst verwendet für jedes gespeicherte Gerätepaar einen separaten temporären Fingerabdruck, solange das Gerät online ist.",
+  "下次两台设备打开首页，就会自动连接。": "Wenn beide Geräte das nächste Mal die Startseite öffnen, verbinden sie sich automatisch.",
   "附近设备": "Geräte in der Nähe",
   "关闭附近发现": "Umgebungssuche ausschalten",
   "开启附近发现": "Umgebungssuche einschalten",

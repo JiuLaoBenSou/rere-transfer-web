@@ -1,4 +1,6 @@
 export default {
+  "浏览器会保存随机标记，用于识别同一个浏览器的多个标签页。设备在线时，服务为每组记住的设备使用各自的临时摘要。": "El navegador guarda un identificador aleatorio para que sus pestañas no se traten como dispositivos distintos. El servicio usa una huella temporal diferente para cada par guardado mientras el dispositivo está en línea.",
+  "下次两台设备打开首页，就会自动连接。": "La próxima vez que ambos dispositivos abran la página de inicio, se conectarán automáticamente.",
   "附近设备": "Dispositivos cercanos",
   "关闭附近发现": "Desactivar detección cercana",
   "开启附近发现": "Activar detección cercana",

@@ -1,22 +1,22 @@
-import {UsageReporter} from './usage.js?v=nearby1';
-import {drawQR} from './vendor/reference/qr.js?v=nearby1';
-import {t,initPage,getLanguage} from './i18n.js?v=nearby1';
+import {UsageReporter} from './usage.js?v=nearby2';
+import {drawQR} from './vendor/reference/qr.js?v=nearby2';
+import {t,initPage,getLanguage} from './i18n.js?v=nearby2';
 // Codex / 2026-10-25. Local controller. File/text bytes use the DataChannel only.
-import { TransferSession, MAX_FILE } from './transfer.js?v=nearby1';
-import { TransferRate, formatRate } from './transfer-rate.js?v=nearby1';
-import { ReceiverStore } from './receiver-store.js?v=nearby1';
-import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=nearby1';
-import { GroupLink } from './group-link.js?v=nearby1';
-import { RoomTransfers } from './room-transfers.js?v=nearby1';
-import { createTransferMark } from './transfer-mark.js?v=nearby1';
-import { apiURL, inviteURL, readInvite } from './app-config.js?v=nearby1';
-import { deviceLabel, DeviceProfile } from './device-profile.js?v=nearby1';
-import { RoomChat } from './room-chat.js?v=nearby1';
-import { RoomFiles } from './room-files.js?v=nearby1';
-import { randomId } from './id.js?v=nearby1';
-import { imageType, imageAsPng, copyImage } from './image-preview.js?v=nearby1';
-import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=nearby1';
-import { NearbyClient, DeviceTrust, MAX_SAVED } from './nearby.js?v=nearby1';
+import { TransferSession, MAX_FILE } from './transfer.js?v=nearby2';
+import { TransferRate, formatRate } from './transfer-rate.js?v=nearby2';
+import { ReceiverStore } from './receiver-store.js?v=nearby2';
+import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=nearby2';
+import { GroupLink } from './group-link.js?v=nearby2';
+import { RoomTransfers } from './room-transfers.js?v=nearby2';
+import { createTransferMark } from './transfer-mark.js?v=nearby2';
+import { apiURL, inviteURL, readInvite } from './app-config.js?v=nearby2';
+import { deviceLabel, DeviceProfile } from './device-profile.js?v=nearby2';
+import { RoomChat } from './room-chat.js?v=nearby2';
+import { RoomFiles } from './room-files.js?v=nearby2';
+import { randomId } from './id.js?v=nearby2';
+import { imageType, imageAsPng, copyImage } from './image-preview.js?v=nearby2';
+import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=nearby2';
+import { NearbyClient, DeviceTrust, MAX_SAVED } from './nearby.js?v=nearby2';
 initPage();
 const $ = selector => document.querySelector(selector);
 // Internal tools are opt-in; ordinary invitations never carry this flag.
@@ -30,6 +30,7 @@ const state = { room: null, link: null, session: null, chat: null, history: null
 const nearby = new NearbyClient(profile.storage, renderNearby);
 const trust = new DeviceTrust(nearby, (id, message) => state.chat?.sendControl(id, message), renderTrust);
 const attempts = new Map();
+const autoAttempts = new Map();
 let nearbyAction = false, discoveryStatus = '', nearbyView = '', trustView = '';
 window.canChangeLanguage = () => !state.busy && !state.session?.incoming;
 const ROOM_CACHE = 'rere-room-v1';
@@ -157,7 +158,8 @@ function renderNearby() {
   const scopes = nearby.snapshots.filter(snapshot => snapshot.scope === 'nearby' ? !nearby.hidden : nearby.contacts.has(snapshot.scope));
   const currentScopes = new Map(scopes.map(snapshot => [snapshot.scope, snapshot]));
   for (const [key, contact] of nearby.contacts) {
-    const current = currentScopes.get(key)?.peers[0];
+    const peers = currentScopes.get(key)?.peers || [];
+    const current = peers.find(peer=>peer.autoConnect) || peers[0];
     if (current) seen.add(current.id);
     rows.push({scope:key, name:deviceLabel(contact), peer:current});
   }
@@ -170,18 +172,36 @@ function renderNearby() {
   }
   const old = Date.now() - 60000;
   for (const [id, at] of attempts) if (at < old) attempts.delete(id);
+  const outgoing = scopes.flatMap(snapshot => snapshot.outgoing);
+  const hasPendingRequest = outgoing.some(invite => ['waiting','preparing','ready'].includes(invite.state));
+  const autoReady = nearby.autoConnect && !state.autoSendPending && !$('#pair-code').value.trim() && !$('#join-link').value.trim();
   if (!nearbyAction && !state.roomBusy) {
     const completed = ready.find(invite => !attempts.has(invite.requestId));
-    const trusted = incoming.find(invite => nearby.contacts.has(invite.scope) && !attempts.has(invite.requestId));
+    const trusted = incoming.find(invite => nearby.contacts.has(invite.scope) && (!invite.automatic || autoReady) && !attempts.has(invite.requestId));
     if (completed || trusted) {
       const invite = completed || trusted;
       attempts.set(invite.requestId, Date.now());
       if (completed) joinDiscoveredRoom(invite); else approveDiscovery(invite);
       return;
     }
+    if (autoReady && nearby.id && !hasPendingRequest && !incoming.length) {
+      // Both devices poll. Only one side initiates, once per peer page visit.
+      const target = rows.find(({scope,peer}) => {
+        if (!nearby.contacts.has(scope) || !peer?.autoConnect || nearby.id >= peer.id) return false;
+        const last = autoAttempts.get(scope);
+        return last?.id !== peer.id || last.retryAt <= Date.now();
+      });
+      if (target) {
+        autoAttempts.set(target.scope, {id:target.peer.id, retryAt:Date.now()+45000});
+        discoveryOperation(() => nearby.request('invite', {scope:target.scope,target:target.peer.id,automatic:true}).catch(failure => {
+          autoAttempts.set(target.scope, {id:target.peer.id, retryAt:Date.now()+10000});
+          throw failure;
+        }));
+        return;
+      }
+    }
   }
   const busy = nearbyAction || state.roomBusy;
-  const outgoing = scopes.flatMap(snapshot => snapshot.outgoing);
   const status = discoveryStatus || (outgoing.some(invite => ['waiting','preparing'].includes(invite.state)) ? t('等待对方接受…')
     : outgoing.some(invite => invite.state === 'declined') ? t('对方拒绝了连接请求。')
     : nearby.error || (!rows.length && nearby.suffix) ? t('如果找不到设备，可以扫码或输入配对码。') : '');
@@ -198,7 +218,7 @@ function renderNearby() {
     const connect = actionButton(name, () => discoveryOperation(async () => {
       await nearby.request('invite', { scope, target:peer.id });
     }), 'secondary nearby-connect');
-    connect.disabled = !peer || busy || outgoing.some(invite => ['waiting','preparing','ready'].includes(invite.state));
+    connect.disabled = !peer || busy || hasPendingRequest;
     if (peer) connect.dataset.nearby = scope === 'nearby' ? 'local' : 'remembered';
     row.append(connect);
     if (scope !== 'nearby') {
@@ -233,7 +253,7 @@ function renderTrust() {
     if (incoming) {
       const accept = actionButton(t('记住设备'), () => trust.respond(id, peer, true), 'secondary');
       accept.dataset.remember = 'accept';
-      row.append(textElement('span', t('{{device}} 想记住这台设备', {device:name})), accept, actionButton(t('忽略'), () => trust.respond(id, peer, false)));
+      row.append(textElement('span', t('{{device}} 想记住这台设备', {device:name}) + ' · ' + t('下次两台设备打开首页，就会自动连接。')), accept, actionButton(t('忽略'), () => trust.respond(id, peer, false)));
     } else if (saved) row.append(textElement('small', t('已记住 {{device}}', {device:name})));
     else if (outgoing) row.append(textElement('small', t('等待对方同意记住设备…')));
     else if (nearby.contacts.size < MAX_SAVED) {
@@ -653,6 +673,8 @@ async function enter(room, nearbyScope) {
   controls(); updateExpiry();
 }
 function cleanup(label = t('尚未连接')) {
+  // Ending a room leaves this page idle until the user starts a connection or opens the site again.
+  if (state.room) nearby.autoConnect = false;
   state.autoSendPending = false;
   state.stopQueue = true;
   for (const item of state.files) if (item.status === 'pending') item.status = 'cancelled';
@@ -705,6 +727,12 @@ async function joinInvite(value) {
   const invite = readInvite(value); if (!invite) throw new Error(t('请使用本站生成的完整房间链接。'));
   const {roomId: id, group} = invite;
   await enter(await (await api('/api/' + (group ? 'groups' : 'rooms') + '/' + id + '/join', { method: 'POST', data: group ? profile.joinData(id) : {}, auth: false })).json());
+}
+function openInitialInvite(value) {
+  return joinInvite(value).catch(failure => {
+    if ([404, 410].includes(failure.status)) cleanup();
+    throw failure;
+  });
 }
 $('#rename-device').addEventListener('click', () => { $('#device-name').value = deviceLabel(state.room); $('#name-dialog').showModal(); $('#device-name').focus(); });
 $('#name-form').addEventListener('submit', async event => { event.preventDefault(); if (!state.room?.group) return; const label = $('#device-name').value.trim(); try { const result = await (await api(roomPath(state.room) + '/profile', {method:'POST',data:{label}})).json(); Object.assign(state.room,result); profile.setName(result.label); $('#name-dialog').close(); renderDevices(); } catch (failure) { $('#name-error').textContent = t(failure.message); } });
@@ -762,9 +790,9 @@ try { const saved = JSON.parse(sessionStorage.getItem(ROOM_CACHE)); if (saved?.r
 if (savedRoom) roomAction(async () => {
   state.room = savedRoom;
   try { const restored = await (await api(roomPath(savedRoom) + '/resume', { method: 'POST', data: savedRoom.group ? profile.joinData(savedRoom.roomId) : {} })).json(); state.room = null; await enter(restored); }
-  catch (failure) { const invite = location.href; state.room = null; cleanup(); if (failure.status === 401 && savedRoom.role === 'guest') await joinInvite(invite); else throw failure; }
+  catch (failure) { const invite = location.href; state.room = null; cleanup(); if (failure.status === 401 && savedRoom.role === 'guest') await openInitialInvite(invite); else throw failure; }
 });
-else if (inviteRoom) roomAction(() => joinInvite(location.href));
+else if (inviteRoom) roomAction(() => openInitialInvite(location.href));
 else beginDiscovery();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) nearby.refresh(); });
 window.addEventListener('hashchange', () => {

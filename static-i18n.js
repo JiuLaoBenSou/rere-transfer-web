@@ -1,2 +1,2 @@
-import {initPage} from './i18n.js?v=nearby1';
+import {initPage} from './i18n.js?v=nearby2';
 initPage();

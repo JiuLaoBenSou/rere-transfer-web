@@ -1,4 +1,6 @@
 export default {
+  "浏览器会保存随机标记，用于识别同一个浏览器的多个标签页。设备在线时，服务为每组记住的设备使用各自的临时摘要。": "A random marker is stored in the browser to keep its own tabs from being treated as different devices. The service uses a separate temporary fingerprint for each remembered pair while the device is online.",
+  "下次两台设备打开首页，就会自动连接。": "The next time both devices open the home page, they will connect automatically.",
   "附近设备": "Nearby devices",
   "关闭附近发现": "Turn off nearby discovery",
   "开启附近发现": "Turn on nearby discovery",

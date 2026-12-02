@@ -1,4 +1,6 @@
 export default {
+  "浏览器会保存随机标记，用于识别同一个浏览器的多个标签页。设备在线时，服务为每组记住的设备使用各自的临时摘要。": "Le navigateur conserve un identifiant aléatoire pour que ses onglets ne soient pas traités comme des appareils distincts. Le service utilise une empreinte temporaire propre à chaque paire mémorisée lorsque l’appareil est en ligne.",
+  "下次两台设备打开首页，就会自动连接。": "La prochaine fois que les deux appareils ouvriront la page d’accueil, ils se connecteront automatiquement.",
   "附近设备": "Appareils à proximité",
   "关闭附近发现": "Désactiver la détection locale",
   "开启附近发现": "Activer la détection locale",
