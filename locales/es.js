@@ -1,4 +1,10 @@
 export default {
+  "使用配对码": "Usar código de emparejamiento",
+  "请在另一台设备上创建房间，再输入它显示的配对码。": "Crea una sala en el otro dispositivo e introduce el código que aparece allí.",
+  "正在查找同一网络上的设备…": "Buscando dispositivos en la misma red…",
+  "1. 连接两台设备": "1. Conecta tus dispositivos",
+  "两台设备连接同一局域网后打开热热传。没有自动连上时，可以在一台设备创建房间，再在另一台输入 6 位配对码。一个房间最多 6 台设备，可点击「改名」更改设备名称。": "Abre WarmDrop en ambos dispositivos de la misma red local. Si no se conectan automáticamente, crea una sala en uno e introduce su código de seis dígitos en el otro. Cada sala admite hasta seis dispositivos. Puedes cambiar el nombre de cada dispositivo.",
+  "附近设备按网络出口分组，显示设备类型和自动生成的昵称。你可以隐藏本机。浏览器保存随机标记，用于避免将同一浏览器的多个标签页视为不同设备。在线记录通常在最后一次更新后 35 秒清除，连接请求约 40 秒到期。": "La búsqueda agrupa los dispositivos por su conexión de red y muestra el tipo y el nombre generado. Puedes ocultar tu dispositivo. Un identificador aleatorio evita que las pestañas de un navegador se cuenten como dispositivos distintos. Los registros de presencia duran unos 35 segundos tras la última actualización y las solicitudes duran unos 40 segundos.",
   "浏览器会保存随机标记，用于识别同一个浏览器的多个标签页。设备在线时，服务为每组记住的设备使用各自的临时摘要。": "El navegador guarda un identificador aleatorio para que sus pestañas no se traten como dispositivos distintos. El servicio usa una huella temporal diferente para cada par guardado mientras el dispositivo está en línea.",
   "下次两台设备打开首页，就会自动连接。": "La próxima vez que ambos dispositivos abran la página de inicio, se conectarán automáticamente.",
   "附近设备": "Dispositivos cercanos",

@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="같은 Wi-Fi 또는 로컬 네트워크에서 iPhone, Android, Windows, Mac 간 사진, 동영상, 파일을 무료로 전송하세요. 브라우저에서 QR이나 코드로 연결하며 앱 설치와 가입이 필요 없습니다. 연결에는 인터넷을 사용하고 파일은 기기 간 직접 전송합니다.">
   <title>휴대폰 PC 파일 전송 | 무료·앱 설치 없이 - WarmDrop</title><link rel="canonical" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby2"><script type="module" src="./workspace.js?v=nearby2"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby3"><script type="module" src="./workspace.js?v=nearby3"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -18,12 +18,18 @@
       <section class="intro"><h1><span>휴대폰과 PC 간</span> <span>파일 전송.</span></h1><p>iPhone, Android, Windows, Mac 간 사진, 동영상, 문서, 텍스트를 무료로 공유하세요. 앱 설치와 가입이 필요 없습니다.<br>기기 연결에는 인터넷이 필요합니다. 파일은 같은 로컬 네트워크의 기기 간에 직접 전송되며 서버에 업로드되지 않습니다.</p><canvas id="transfer-mark" class="transfer-mark" width="272" height="112" aria-hidden="true"></canvas></section>
       <section id="nearby-panel" class="nearby-panel" aria-labelledby="nearby-heading" hidden="">
         <div class="nearby-header"><h2 id="nearby-heading">주변 기기</h2><span id="nearby-self"></span><button id="nearby-visibility" class="quiet" aria-pressed="false">주변 검색 끄기</button></div>
-        <div id="nearby-incoming"></div><div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
+        <div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">주변 장치 연결</h2><p>최대 6개 장치 · 동일한 네트워크</p></div></div>
         <button id="create-room" class="primary">방 만들기</button>
-        <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">6자리 페어링 코드</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="6자리 코드를 입력하세요"><button class="secondary">연결</button></form>
+        <button id="show-pair-code" type="button" class="secondary">페어링 코드 사용</button>
+        <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
+          <h2 id="pair-dialog-title">페어링 코드 사용</h2><p>다른 기기에서 방을 만들고 표시된 코드를 입력하세요.</p>
+          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">6자리 페어링 코드</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="6자리 코드를 입력하세요"><button class="secondary">연결</button></form>
+          <p id="pair-error" class="error-line" role="alert" hidden=""></p>
+          <button id="create-from-pair-dialog" type="button" class="secondary">방 만들기</button><button id="close-pair-code" type="button" class="quiet">닫기</button>
+        </dialog>
         <span class="connection-state" id="connection-label" role="status">연결되지 않음</span>
         <div id="room-details" class="room-details" aria-label="방 상태" hidden="">
           <div class="room-header">
@@ -35,7 +41,6 @@
             <div class="room-invite-actions"><button id="show-qr" class="secondary">휴대폰으로 스캔</button><button id="copy-link" class="secondary">링크 복사</button></div>
             <input id="invite-link" type="hidden">
           </div>
-          <div id="remember-panel" class="remember-panel" hidden=""></div>
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
         <details class="join-link-option"><summary>기존 룸 링크 사용</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">룸링크</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="전체 회의실 링크 붙여넣기"><button class="secondary">방 참여</button></form></details>

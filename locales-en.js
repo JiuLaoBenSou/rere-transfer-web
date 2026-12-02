@@ -1,4 +1,10 @@
 export default {
+  "使用配对码": "Use pairing code",
+  "请在另一台设备上创建房间，再输入它显示的配对码。": "Create a room on the other device, then enter the pairing code it shows.",
+  "正在查找同一网络上的设备…": "Looking for devices on the same network…",
+  "1. 连接两台设备": "1. Connect your devices",
+  "两台设备连接同一局域网后打开热热传。没有自动连上时，可以在一台设备创建房间，再在另一台输入 6 位配对码。一个房间最多 6 台设备，可点击「改名」更改设备名称。": "Open WarmDrop on both devices on the same local network. If they do not connect automatically, create a room on one device and enter its six-digit code on the other. A room supports up to six devices. Use Rename to set a device name.",
+  "附近设备按网络出口分组，显示设备类型和自动生成的昵称。你可以隐藏本机。浏览器保存随机标记，用于避免将同一浏览器的多个标签页视为不同设备。在线记录通常在最后一次更新后 35 秒清除，连接请求约 40 秒到期。": "Nearby discovery groups devices by their network connection and shows their device type and generated nickname. You can hide your device. A random browser identifier helps keep its tabs from appearing as different devices. The service keeps online records for about 35 seconds after the last update and connection requests for about 40 seconds.",
   "浏览器会保存随机标记，用于识别同一个浏览器的多个标签页。设备在线时，服务为每组记住的设备使用各自的临时摘要。": "A random marker is stored in the browser to keep its own tabs from being treated as different devices. The service uses a separate temporary fingerprint for each remembered pair while the device is online.",
   "下次两台设备打开首页，就会自动连接。": "The next time both devices open the home page, they will connect automatically.",
   "附近设备": "Nearby devices",

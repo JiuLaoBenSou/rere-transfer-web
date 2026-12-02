@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Envie fotos, vídeos e arquivos entre iPhone, Android, Windows e Mac na mesma rede Wi-Fi ou local. Grátis, sem app nem cadastro. A conexão entre dispositivos requer internet.">
   <title>Transferir arquivos entre celular e PC grátis | WarmDrop</title><link rel="canonical" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby2"><script type="module" src="./workspace.js?v=nearby2"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby3"><script type="module" src="./workspace.js?v=nearby3"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -18,12 +18,18 @@
       <section class="intro"><h1><span>Transfira arquivos</span> <span>entre celular e PC.</span></h1><p>Compartilhe fotos, vídeos, documentos e texto entre iPhone, Android, Windows e Mac. Grátis, sem instalar apps nem criar conta.<br>A conexão inicial precisa de internet. Os arquivos passam diretamente entre dispositivos na mesma rede local, sem envio ao servidor.</p><canvas id="transfer-mark" class="transfer-mark" width="272" height="112" aria-hidden="true"></canvas></section>
       <section id="nearby-panel" class="nearby-panel" aria-labelledby="nearby-heading" hidden="">
         <div class="nearby-header"><h2 id="nearby-heading">Dispositivos próximos</h2><span id="nearby-self"></span><button id="nearby-visibility" class="quiet" aria-pressed="false">Desativar busca por perto</button></div>
-        <div id="nearby-incoming"></div><div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
+        <div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Conectar dispositivos próximos</h2><p>Até 6 dispositivos · Mesma rede</p></div></div>
         <button id="create-room" class="primary">Criar sala</button>
-        <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">Código de emparelhamento de 6 dígitos</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Insira um código de 6 dígitos"><button class="secondary">Conectar</button></form>
+        <button id="show-pair-code" type="button" class="secondary">Usar código de pareamento</button>
+        <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
+          <h2 id="pair-dialog-title">Usar código de pareamento</h2><p>Crie uma sala no outro dispositivo e digite o código mostrado nele.</p>
+          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">Código de emparelhamento de 6 dígitos</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Insira um código de 6 dígitos"><button class="secondary">Conectar</button></form>
+          <p id="pair-error" class="error-line" role="alert" hidden=""></p>
+          <button id="create-from-pair-dialog" type="button" class="secondary">Criar sala</button><button id="close-pair-code" type="button" class="quiet">Fechar</button>
+        </dialog>
         <span class="connection-state" id="connection-label" role="status">Não conectado</span>
         <div id="room-details" class="room-details" aria-label="Status da sala" hidden="">
           <div class="room-header">
@@ -35,7 +41,6 @@
             <div class="room-invite-actions"><button id="show-qr" class="secondary">Ler QR com o celular</button><button id="copy-link" class="secondary">Copiar link</button></div>
             <input id="invite-link" type="hidden">
           </div>
-          <div id="remember-panel" class="remember-panel" hidden=""></div>
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
         <details class="join-link-option"><summary>Usar um link de sala existente</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">Link da sala</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="Cole o link completo da sala"><button class="secondary">Entrar na sala</button></form></details>

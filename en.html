@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Transfer photos and files from iPhone to PC, or share with Android and Mac on the same network. Free, no app or signup. Pairing needs internet.">
   <title>Free File Transfer Between Phone &amp; PC — No App | WarmDrop</title><link rel="canonical" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby2"><script type="module" src="./workspace.js?v=nearby2"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=nearby3"><script type="module" src="./workspace.js?v=nearby3"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -18,12 +18,18 @@
       <section class="intro"><h1><span>Transfer files</span> <span>between phone and PC.</span></h1><p>Send photos, videos, documents and text between iPhone, Android, Windows and Mac. Free, with no app or signup.<br>Pairing needs internet. Files go directly between devices on the same local network, without server uploads.</p><canvas id="transfer-mark" class="transfer-mark" width="272" height="112" aria-hidden="true"></canvas></section>
       <section id="nearby-panel" class="nearby-panel" aria-labelledby="nearby-heading" hidden="">
         <div class="nearby-header"><h2 id="nearby-heading">Nearby devices</h2><span id="nearby-self"></span><button id="nearby-visibility" class="quiet" aria-pressed="false">Turn off nearby discovery</button></div>
-        <div id="nearby-incoming"></div><div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
+        <div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Connect nearby devices</h2><p>Up to 6 devices · Same network</p></div></div>
         <button id="create-room" class="primary">Create room</button>
-        <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">6-digit pairing code</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Enter a 6-digit code"><button class="secondary">Connect</button></form>
+        <button id="show-pair-code" type="button" class="secondary">Use pairing code</button>
+        <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
+          <h2 id="pair-dialog-title">Use pairing code</h2><p>Create a room on the other device, then enter the pairing code it shows.</p>
+          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">6-digit pairing code</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Enter a 6-digit code"><button class="secondary">Connect</button></form>
+          <p id="pair-error" class="error-line" role="alert" hidden=""></p>
+          <button id="create-from-pair-dialog" type="button" class="secondary">Create room</button><button id="close-pair-code" type="button" class="quiet">Close</button>
+        </dialog>
         <span class="connection-state" id="connection-label" role="status">Not connected</span>
         <div id="room-details" class="room-details" aria-label="Room status" hidden="">
           <div class="room-header">
@@ -35,7 +41,6 @@
             <div class="room-invite-actions"><button id="show-qr" class="secondary">Scan with phone</button><button id="copy-link" class="secondary">Copy link</button></div>
             <input id="invite-link" type="hidden">
           </div>
-          <div id="remember-panel" class="remember-panel" hidden=""></div>
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
         <details class="join-link-option"><summary>Use an existing room link</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">Room link</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="Paste the complete room link"><button class="secondary">Join room</button></form></details>

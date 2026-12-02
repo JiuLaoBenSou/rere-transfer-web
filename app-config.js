@@ -1,5 +1,5 @@
-import {t,getLanguage} from './i18n.js?v=nearby2';
-import {supportedLanguages,languageEntryFile} from './locales.js?v=nearby2';
+import {t,getLanguage} from './i18n.js?v=nearby3';
+import {supportedLanguages,languageEntryFile} from './locales.js?v=nearby3';
 // Codex / 2026-10-26. Project path and signaling service are independent.
 export const appBaseURL = () => new URL('./', globalThis.location.href);
 export const apiURL = path => new URL(path, globalThis.document?.documentElement?.dataset.apiOrigin || globalThis.location.origin).href;

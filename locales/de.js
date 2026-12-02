@@ -1,4 +1,10 @@
 export default {
+  "使用配对码": "Kopplungscode verwenden",
+  "请在另一台设备上创建房间，再输入它显示的配对码。": "Erstelle auf dem anderen Gerät einen Raum und gib den angezeigten Kopplungscode ein.",
+  "正在查找同一网络上的设备…": "Suche nach Geräten im selben Netzwerk …",
+  "1. 连接两台设备": "1. Geräte verbinden",
+  "两台设备连接同一局域网后打开热热传。没有自动连上时，可以在一台设备创建房间，再在另一台输入 6 位配对码。一个房间最多 6 台设备，可点击「改名」更改设备名称。": "Öffne WarmDrop auf beiden Geräten im selben lokalen Netzwerk. Falls sie sich nicht automatisch verbinden, erstelle auf einem Gerät einen Raum und gib seinen sechsstelligen Code auf dem anderen ein. Ein Raum unterstützt bis zu sechs Geräte. Den Gerätenamen kannst du ändern.",
+  "附近设备按网络出口分组，显示设备类型和自动生成的昵称。你可以隐藏本机。浏览器保存随机标记，用于避免将同一浏览器的多个标签页视为不同设备。在线记录通常在最后一次更新后 35 秒清除，连接请求约 40 秒到期。": "Die Gerätesuche gruppiert Geräte nach ihrer Netzwerkverbindung und zeigt Gerätetyp und erzeugten Namen. Du kannst dein Gerät ausblenden. Eine zufällige Browserkennung verhindert doppelte Tabs. Online-Einträge bleiben nach dem letzten Update etwa 35 Sekunden und Verbindungsanfragen etwa 40 Sekunden gespeichert.",
   "浏览器会保存随机标记，用于识别同一个浏览器的多个标签页。设备在线时，服务为每组记住的设备使用各自的临时摘要。": "Der Browser speichert eine zufällige Kennung, damit seine Tabs nicht als verschiedene Geräte gelten. Der Dienst verwendet für jedes gespeicherte Gerätepaar einen separaten temporären Fingerabdruck, solange das Gerät online ist.",
   "下次两台设备打开首页，就会自动连接。": "Wenn beide Geräte das nächste Mal die Startseite öffnen, verbinden sie sich automatisch.",
   "附近设备": "Geräte in der Nähe",

@@ -32,7 +32,10 @@ body.has-room .intro,body[data-theme=ember].has-room .intro{padding:24px 240px 2
 body.has-room .intro h1,body[data-theme=ember].has-room .intro h1{font-size:28px}body.has-room .intro>p{display:none}
 body.has-room .transfer-mark,body[data-theme=ember].has-room .transfer-mark{width:160px;height:66px;top:4px;right:20px}
 body.has-room .join-link-option{display:none}#device-name{width:100%;margin:12px 0}#name-error{color:var(--accent)}
-body.has-room .connect-bar>.room-title,body.has-room #create-room,body.has-room #pair-form{display:none}
+body.has-room .connect-bar>.room-title,body.has-room #create-room,body.has-room #show-pair-code{display:none}
+#pair-dialog { max-width: min(430px, calc(100vw - 28px)); }
+#pair-dialog .pair-form { display: flex; margin: 12px 0; }
+#pair-dialog .pair-form input { min-width: 0; flex: 1; }
 body.has-room .room-details{border-top:0;padding-top:0}body.has-room .room-policy{display:none}
 body.has-room .connect-bar{gap:10px}body.has-room .connection-state{font-size:12px}
 body .inbox-header,body[data-theme=ember] .inbox-header{padding:0 0 10px;min-height:0}body .inbox-empty,body[data-theme=ember] .inbox-empty{min-height:110px}

@@ -1,4 +1,10 @@
 export default {
+  "使用配对码": "Utiliser un code d’association",
+  "请在另一台设备上创建房间，再输入它显示的配对码。": "Créez une salle sur l’autre appareil, puis saisissez le code qui s’y affiche.",
+  "正在查找同一网络上的设备…": "Recherche d’appareils sur le même réseau…",
+  "1. 连接两台设备": "1. Connecter les appareils",
+  "两台设备连接同一局域网后打开热热传。没有自动连上时，可以在一台设备创建房间，再在另一台输入 6 位配对码。一个房间最多 6 台设备，可点击「改名」更改设备名称。": "Ouvrez WarmDrop sur les deux appareils, sur le même réseau local. Si la connexion automatique échoue, créez une salle sur un appareil et saisissez son code à six chiffres sur l’autre. Une salle accueille jusqu’à six appareils. Vous pouvez renommer chaque appareil.",
+  "附近设备按网络出口分组，显示设备类型和自动生成的昵称。你可以隐藏本机。浏览器保存随机标记，用于避免将同一浏览器的多个标签页视为不同设备。在线记录通常在最后一次更新后 35 秒清除，连接请求约 40 秒到期。": "La recherche regroupe les appareils selon leur connexion réseau et affiche leur type et leur nom généré. Vous pouvez masquer votre appareil. Un identifiant aléatoire évite de compter ses onglets comme des appareils distincts. La présence expire environ 35 secondes après sa dernière mise à jour et les demandes après environ 40 secondes.",
   "浏览器会保存随机标记，用于识别同一个浏览器的多个标签页。设备在线时，服务为每组记住的设备使用各自的临时摘要。": "Le navigateur conserve un identifiant aléatoire pour que ses onglets ne soient pas traités comme des appareils distincts. Le service utilise une empreinte temporaire propre à chaque paire mémorisée lorsque l’appareil est en ligne.",
   "下次两台设备打开首页，就会自动连接。": "La prochaine fois que les deux appareils ouvriront la page d’accueil, ils se connecteront automatiquement.",
   "附近设备": "Appareils à proximité",

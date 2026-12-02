@@ -1,8 +1,8 @@
-import i18next from './vendor/i18next/i18next.js?v=nearby2';
-import LanguageDetector from './vendor/i18next/detector.js?v=nearby2';
-import en from './locales-en.js?v=nearby2';
-import {supportedLanguages,loadCatalog,localeCatalogs,languageEntryFile} from './locales.js?v=nearby2';
-import {localizedPagePath,pageName} from './page-paths.js?v=nearby2';
+import i18next from './vendor/i18next/i18next.js?v=nearby3';
+import LanguageDetector from './vendor/i18next/detector.js?v=nearby3';
+import en from './locales-en.js?v=nearby3';
+import {supportedLanguages,loadCatalog,localeCatalogs,languageEntryFile} from './locales.js?v=nearby3';
+import {localizedPagePath,pageName} from './page-paths.js?v=nearby3';
 export function resolveLanguage({query,saved,languages=[]}={}){
  for(const value of[query,saved,...languages]){if(/^zh-(TW|HK|MO|Hant)(?:-|$)/i.test(value||''))return'zh-TW';if(/^zh(?:-|$)/i.test(value||''))return'zh-CN';const short=String(value||'').toLowerCase().split('-')[0];if(supportedLanguages.some(([code])=>code===short))return short;}return'zh-CN';
 }

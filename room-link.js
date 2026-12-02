@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=nearby2';
+import {t} from './i18n.js?v=nearby3';
 // Codex / 2026-10-25. Signaling is separate from file traffic; host owns negotiation.
-import { apiURL } from './app-config.js?v=nearby2';
+import { apiURL } from './app-config.js?v=nearby3';
 const NEGOTIATION_WAIT = 30000;
 export const CONNECTION_BUILD = '0.8.1-lifetime1';
 // ufrag is included on candidate events but may be omitted from SDP candidate lines.
@@ -127,7 +127,7 @@ export class RoomLink {
     this.localRouteCounts={};this.remoteRouteCounts={};this.remoteApplied=0;this.candidateErrors=[];
     for(const value of this.pendingIce)this.recordCandidate('remote',value);
     const old = this.pc; this.pc = null; old?.close();
-    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] }); this.pc = pc; this.channel = null; this.chatChannel = null;
+    const pc = new RTCPeerConnection({ iceServers: this.room?.localOnly ? [] : [{ urls: 'stun:stun.cloudflare.com:3478' }] }); this.pc = pc; this.channel = null; this.chatChannel = null;
     pc.onicecandidate = event => {
       if (this.pc !== pc) return;
       if (!event.candidate) { this.emitIceDiagnostics(pc); return; }

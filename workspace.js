@@ -1,22 +1,22 @@
-import {UsageReporter} from './usage.js?v=nearby2';
-import {drawQR} from './vendor/reference/qr.js?v=nearby2';
-import {t,initPage,getLanguage} from './i18n.js?v=nearby2';
+import {UsageReporter} from './usage.js?v=nearby3';
+import {drawQR} from './vendor/reference/qr.js?v=nearby3';
+import {t,initPage,getLanguage} from './i18n.js?v=nearby3';
 // Codex / 2026-10-25. Local controller. File/text bytes use the DataChannel only.
-import { TransferSession, MAX_FILE } from './transfer.js?v=nearby2';
-import { TransferRate, formatRate } from './transfer-rate.js?v=nearby2';
-import { ReceiverStore } from './receiver-store.js?v=nearby2';
-import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=nearby2';
-import { GroupLink } from './group-link.js?v=nearby2';
-import { RoomTransfers } from './room-transfers.js?v=nearby2';
-import { createTransferMark } from './transfer-mark.js?v=nearby2';
-import { apiURL, inviteURL, readInvite } from './app-config.js?v=nearby2';
-import { deviceLabel, DeviceProfile } from './device-profile.js?v=nearby2';
-import { RoomChat } from './room-chat.js?v=nearby2';
-import { RoomFiles } from './room-files.js?v=nearby2';
-import { randomId } from './id.js?v=nearby2';
-import { imageType, imageAsPng, copyImage } from './image-preview.js?v=nearby2';
-import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=nearby2';
-import { NearbyClient, DeviceTrust, MAX_SAVED } from './nearby.js?v=nearby2';
+import { TransferSession, MAX_FILE } from './transfer.js?v=nearby3';
+import { TransferRate, formatRate } from './transfer-rate.js?v=nearby3';
+import { ReceiverStore } from './receiver-store.js?v=nearby3';
+import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=nearby3';
+import { GroupLink } from './group-link.js?v=nearby3';
+import { RoomTransfers } from './room-transfers.js?v=nearby3';
+import { createTransferMark } from './transfer-mark.js?v=nearby3';
+import { apiURL, inviteURL, readInvite } from './app-config.js?v=nearby3';
+import { deviceLabel, DeviceProfile } from './device-profile.js?v=nearby3';
+import { RoomChat } from './room-chat.js?v=nearby3';
+import { RoomFiles } from './room-files.js?v=nearby3';
+import { randomId } from './id.js?v=nearby3';
+import { imageType, imageAsPng, copyImage } from './image-preview.js?v=nearby3';
+import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=nearby3';
+import { NearbyClient } from './nearby.js?v=nearby3';
 initPage();
 const $ = selector => document.querySelector(selector);
 // Internal tools are opt-in; ordinary invitations never carry this flag.
@@ -27,11 +27,10 @@ $('#qr-note').textContent = loopback ? t('当前二维码仅供本机预览，�
 const store = new ReceiverStore();
 const profile = new DeviceProfile();
 const state = { room: null, link: null, session: null, chat: null, history: null, chatBusy: false, connected: false, busy: false, roomBusy: false, files: [], autoSendPending: false, urls: new Map(), receivedHashes: new Set(), qrUrl: null, stopQueue: false, remote: null, chatQueue: [], currentChat: null };
-const nearby = new NearbyClient(profile.storage, renderNearby);
-const trust = new DeviceTrust(nearby, (id, message) => state.chat?.sendControl(id, message), renderTrust);
-const attempts = new Map();
+const nearby = new NearbyClient(profile, renderNearby);
+const attempts = new Set();
 const autoAttempts = new Map();
-let nearbyAction = false, discoveryStatus = '', nearbyView = '', trustView = '';
+let nearbyAction = false, nearbyView = '', pairFallbackTimer;
 window.canChangeLanguage = () => !state.busy && !state.session?.incoming;
 const ROOM_CACHE = 'rere-room-v1';
 const targets = new Set(), deviceResults = new Map(), knownPeers = new Set();
@@ -62,9 +61,14 @@ function setTheme(theme) {
 setTheme(new URL(location.href).searchParams.get('theme'));
 transferMark = createTransferMark($('#transfer-mark'));
 $('#theme-select').addEventListener('change', event => setTheme(event.target.value));
-function error(message = '') { $('#room-error').textContent = t(message); $('#room-error').hidden = !message; }
+function error(message = '') {
+  const inDialog = $('#pair-dialog').open;
+  $('#room-error').textContent = $('#pair-error').textContent = t(message);
+  $('#room-error').hidden = !message || inDialog;
+  $('#pair-error').hidden = !message || !inDialog;
+}
 function connection(label, connected = false, failed = false) {
-  state.connected = connected; transferMark.setConnected(connected);
+  state.connected = connected; if(connected)clearTimeout(pairFallbackTimer); transferMark.setConnected(connected);
   $('#connection-label').textContent = label;
   $('#connection-label').classList.toggle('connected', connected); $('#connection-label').classList.toggle('failed', failed); controls();
 }
@@ -92,7 +96,7 @@ function scheduleAutoSend() {
   });
 }
 function controls() {
-  $('#create-room').disabled = state.roomBusy || !!state.room;
+  $('#create-from-pair-dialog').disabled = $('#create-room').disabled = state.roomBusy || !!state.room;
   $('#join-form button').disabled = state.roomBusy || !!state.room; $('#join-link').disabled = state.roomBusy || !!state.room;
   $('#pair-form button').disabled = state.roomBusy || !!state.room; $('#pair-code').disabled = state.roomBusy || !!state.room;
   $('#refresh-pair-code').disabled = state.roomBusy;
@@ -127,143 +131,92 @@ function textElement(tag, text, className) { const node = document.createElement
 function actionButton(label, handler, style = 'quiet') {
   const button = textElement('button', label, style); button.type = 'button'; button.addEventListener('click', handler); return button;
 }
-function discoveryName(peer) { return t(peer.kind) + ' · ' + peer.suffix; }
-function beginDiscovery() { if (window.RTCPeerConnection && isSecureContext) nearby.start(); }
+const testUsage = new URL(location.href).searchParams.get('stats') === 'test';
+const peerName = peer => peer.alias ? deviceLabel({label:peer.alias})+' · '+t(peer.kind) : t(peer.kind)+' · '+peer.suffix;
+function beginDiscovery() {
+  if (!window.RTCPeerConnection || !isSecureContext) return;
+  nearby.start();
+  if (nearby.autoConnect) schedulePairFallback();
+}
+function showPairDialog() {
+  const dialog = $('#pair-dialog');
+  if (!dialog.open) dialog.showModal();
+}
+function schedulePairFallback(room = null) {
+  clearTimeout(pairFallbackTimer);
+  pairFallbackTimer = setTimeout(async () => {
+    if (room !== state.room || state.connected || document.hidden || state.roomBusy) return;
+    if (room) {
+      try { await api(roomPath(room), {method:'DELETE'}); }
+      catch (failure) { error(failure.message); return; }
+      if (state.room === room) cleanup();
+      if (state.room) return;
+      error();
+    }
+    showPairDialog();
+  }, room ? 18000 : 16000);
+}
 async function discoveryOperation(task) {
   if (nearbyAction || state.room || state.roomBusy) return;
-  nearbyAction = true; discoveryStatus = '';
-  renderNearby();
+  nearbyAction = true;
   try { await task(); }
-  catch (failure) { discoveryStatus = t(failure.message); }
+  catch (failure) { error(failure.message); }
   finally { nearbyAction = false; renderNearby(); nearby.refresh(); }
-}
-function approveDiscovery(invite) {
-  return discoveryOperation(() => roomAction(async () => {
-    const { room } = await nearby.request('approve', { scope:invite.scope, requestId:invite.requestId, label:profile.joinData().label });
-    await enter(room, invite.scope);
-  }));
-}
-function joinDiscoveredRoom(invite) {
-  return discoveryOperation(() => roomAction(async () => {
-    const room = await (await api('/api/groups/' + invite.roomId + '/join', {method:'POST',data:profile.joinData(invite.roomId),auth:false})).json();
-    await nearby.request('consume', {scope:invite.scope,requestId:invite.requestId}).catch(() => {});
-    await enter(room, invite.scope);
-  }));
 }
 function renderNearby() {
   const panel = $('#nearby-panel');
-  panel.hidden = !nearby.active || !!state.room;
-  if (panel.hidden) { nearbyView = ''; return; }
-  const incoming = [], ready = [], rows = [], seen = new Set();
-  const scopes = nearby.snapshots.filter(snapshot => snapshot.scope === 'nearby' ? !nearby.hidden : nearby.contacts.has(snapshot.scope));
-  const currentScopes = new Map(scopes.map(snapshot => [snapshot.scope, snapshot]));
-  for (const [key, contact] of nearby.contacts) {
-    const peers = currentScopes.get(key)?.peers || [];
-    const current = peers.find(peer=>peer.autoConnect) || peers[0];
-    if (current) seen.add(current.id);
-    rows.push({scope:key, name:deviceLabel(contact), peer:current});
-  }
-  for (const snapshot of scopes) {
-    incoming.push(...snapshot.incoming.map(invite => ({scope:snapshot.scope,...invite})));
-    ready.push(...snapshot.ready.map(invite => ({scope:snapshot.scope,...invite})));
-    if (snapshot.scope === 'nearby' && !nearby.hidden) {
-      for (const peer of snapshot.peers) if (!seen.has(peer.id)) rows.push({scope:'nearby',name:discoveryName(peer),peer});
-    }
-  }
-  const old = Date.now() - 60000;
-  for (const [id, at] of attempts) if (at < old) attempts.delete(id);
-  const outgoing = scopes.flatMap(snapshot => snapshot.outgoing);
-  const hasPendingRequest = outgoing.some(invite => ['waiting','preparing','ready'].includes(invite.state));
-  const autoReady = nearby.autoConnect && !state.autoSendPending && !$('#pair-code').value.trim() && !$('#join-link').value.trim();
-  if (!nearbyAction && !state.roomBusy) {
-    const completed = ready.find(invite => !attempts.has(invite.requestId));
-    const trusted = incoming.find(invite => nearby.contacts.has(invite.scope) && (!invite.automatic || autoReady) && !attempts.has(invite.requestId));
-    if (completed || trusted) {
-      const invite = completed || trusted;
-      attempts.set(invite.requestId, Date.now());
-      if (completed) joinDiscoveredRoom(invite); else approveDiscovery(invite);
+  panel.hidden = !nearby.active;
+  if (panel.hidden) return;
+  const snapshot = !nearby.hidden && nearby.snapshots.find(value=>value.scope==='nearby');
+  const peers = snapshot?.peers || [];
+  const incoming = snapshot?.incoming || [];
+  const outgoing = snapshot?.outgoing || [];
+  const autoReady = nearby.autoConnect && !nearby.hidden && !state.room && !nearbyAction && !state.roomBusy &&
+    !state.autoSendPending && !$('#pair-code').value.trim() && !$('#join-link').value.trim();
+  if (autoReady) {
+    const ready = snapshot?.ready.find(invite=>!attempts.has(invite.requestId));
+    const automatic = incoming.find(invite=>invite.automatic&&!attempts.has(invite.requestId));
+    if (ready || automatic) {
+      const invite = ready || automatic;
+      attempts.add(invite.requestId);
+      discoveryOperation(()=>roomAction(async ()=>{
+        if (ready) {
+          const room = await (await api('/api/groups/'+invite.roomId+'/join',{method:'POST',data:profile.joinData(invite.roomId),auth:false})).json();
+          await nearby.request('consume',{scope:'nearby',requestId:invite.requestId}).catch(()=>{});
+          await enter(room);
+        } else {
+          const {room} = await nearby.request('approve',{...profile.joinData(),scope:'nearby',requestId:invite.requestId,usageMode:testUsage?'test':'production'});
+          await enter(room);
+        }
+      }));
       return;
     }
-    if (autoReady && nearby.id && !hasPendingRequest && !incoming.length) {
-      // Both devices poll. Only one side initiates, once per peer page visit.
-      const target = rows.find(({scope,peer}) => {
-        if (!nearby.contacts.has(scope) || !peer?.autoConnect || nearby.id >= peer.id) return false;
-        const last = autoAttempts.get(scope);
-        return last?.id !== peer.id || last.retryAt <= Date.now();
-      });
-      if (target) {
-        autoAttempts.set(target.scope, {id:target.peer.id, retryAt:Date.now()+45000});
-        discoveryOperation(() => nearby.request('invite', {scope:target.scope,target:target.peer.id,automatic:true}).catch(failure => {
-          autoAttempts.set(target.scope, {id:target.peer.id, retryAt:Date.now()+10000});
-          throw failure;
+    if (nearby.id && !outgoing.some(invite=>['waiting','preparing','ready'].includes(invite.state))) {
+      const peer = peers.find(value=>value.autoConnect && nearby.id<value.id && (autoAttempts.get(value.id)||0)<=Date.now());
+      if (peer) {
+        autoAttempts.set(peer.id,Date.now()+45000);
+        discoveryOperation(()=>nearby.request('invite',{scope:'nearby',target:peer.id,automatic:true}).catch(failure=>{
+          autoAttempts.set(peer.id,Date.now()+8000);
+          if (!['设备正在处理另一条连接请求。','设备已离线，请重新查找。'].includes(failure.message)) throw failure;
         }));
         return;
       }
     }
   }
-  const busy = nearbyAction || state.roomBusy;
-  const status = discoveryStatus || (outgoing.some(invite => ['waiting','preparing'].includes(invite.state)) ? t('等待对方接受…')
-    : outgoing.some(invite => invite.state === 'declined') ? t('对方拒绝了连接请求。')
-    : nearby.error || (!rows.length && nearby.suffix) ? t('如果找不到设备，可以扫码或输入配对码。') : '');
-  const key = JSON.stringify([rows, incoming, outgoing, nearby.hidden, nearby.suffix, status, busy]);
-  if (key === nearbyView) return;
-  nearbyView = key;
-  $('#nearby-self').textContent = nearby.suffix ? t('本机 ') + nearby.suffix : '';
-  const visibility = $('#nearby-visibility');
-  visibility.textContent = nearby.hidden ? t('开启附近发现') : t('关闭附近发现');
-  visibility.setAttribute('aria-pressed', String(nearby.hidden));
+  const status = nearby.hidden || state.room ? '' : t('正在查找同一网络上的设备…');
+  const view = JSON.stringify([peers,nearby.hidden,status,getLanguage()]);
+  if (view === nearbyView) return;
+  nearbyView = view;
+  $('#nearby-self').textContent = t('本机 ') + deviceLabel({label:profile.alias});
+  $('#nearby-visibility').textContent = nearby.hidden ? t('开启附近发现') : t('关闭附近发现');
+  $('#nearby-visibility').setAttribute('aria-pressed',String(nearby.hidden));
+  $('#nearby-list').replaceChildren(...peers.map(peer=>textElement('span',peerName(peer),'nearby-device')));
   $('#nearby-status').textContent = status;
-  $('#nearby-list').replaceChildren(...rows.map(({scope,name,peer}) => {
-    const row = textElement('div', '', 'nearby-device');
-    const connect = actionButton(name, () => discoveryOperation(async () => {
-      await nearby.request('invite', { scope, target:peer.id });
-    }), 'secondary nearby-connect');
-    connect.disabled = !peer || busy || hasPendingRequest;
-    if (peer) connect.dataset.nearby = scope === 'nearby' ? 'local' : 'remembered';
-    row.append(connect);
-    if (scope !== 'nearby') {
-      row.append(textElement('small', peer ? t('已记住') : t('暂时离线')),
-        actionButton(t('忘记设备'), () => nearby.forget(scope)));
-    }
-    return row;
-  }));
-  $('#nearby-incoming').replaceChildren(...incoming.map(invite => {
-    const row = textElement('div', '', 'nearby-request');
-    const name = nearby.contacts.has(invite.scope) ? deviceLabel(nearby.contacts.get(invite.scope)) : discoveryName(invite);
-    const accept = actionButton(t('接受'), () => approveDiscovery(invite), 'primary');
-    const reject = actionButton(t('拒绝'), () => discoveryOperation(() => nearby.request('decline', {scope:invite.scope,requestId:invite.requestId})));
-    accept.disabled = reject.disabled = busy;
-    row.append(textElement('span', t('{{device}} 请求连接', {device:name})), accept, reject);
-    return row;
-  }));
 }
-$('#nearby-visibility').addEventListener('click', () => nearby.setHidden(!nearby.hidden));
-function rememberablePeers() {
-  return (state.link?.members || []).filter(peer => peer.features?.includes('remember-v1') && state.chat?.connected.includes(peer.peerId));
-}
-function renderTrust() {
-  const panel = $('#remember-panel');
-  const peers = rememberablePeers().map(peer => ({peer, id:peer.peerId, saved:trust.saved.has(peer.peerId), incoming:trust.incoming.has(peer.peerId), outgoing:trust.outgoing.has(peer.peerId)}));
-  const key = JSON.stringify([peers,nearby.contacts.size]);
-  if (key === trustView) return;
-  trustView = key; panel.hidden = !peers.length;
-  panel.replaceChildren(...peers.map(({peer,id,saved,incoming,outgoing}) => {
-    const row = textElement('div', '', 'nearby-device');
-    const name = deviceLabel(peer);
-    if (incoming) {
-      const accept = actionButton(t('记住设备'), () => trust.respond(id, peer, true), 'secondary');
-      accept.dataset.remember = 'accept';
-      row.append(textElement('span', t('{{device}} 想记住这台设备', {device:name}) + ' · ' + t('下次两台设备打开首页，就会自动连接。')), accept, actionButton(t('忽略'), () => trust.respond(id, peer, false)));
-    } else if (saved) row.append(textElement('small', t('已记住 {{device}}', {device:name})));
-    else if (outgoing) row.append(textElement('small', t('等待对方同意记住设备…')));
-    else if (nearby.contacts.size < MAX_SAVED) {
-      const button = actionButton(t('记住 {{device}}', {device:name}), () => trust.offer(id));
-      button.dataset.remember = 'offer'; row.append(button);
-    }
-    return row;
-  }));
-  panel.hidden = !panel.textContent.trim();
-}
+$('#nearby-visibility').addEventListener('click',()=>nearby.setHidden(!nearby.hidden));
+$('#show-pair-code').addEventListener('click',showPairDialog);
+$('#create-from-pair-dialog').addEventListener('click',()=>$('#create-room').click());
+$('#close-pair-code').addEventListener('click',()=>$('#pair-dialog').close());
 function updateConversation() { $('#chat-empty').hidden = !!$('#chat-log').childElementCount; }
 function keepConversationAtEnd() {
   const log = $('#chat-log');
@@ -601,13 +554,16 @@ function renderDevices(peers = state.link?.members || [], edges = state.link?.ed
   $('#connection-detail').textContent = '';
   if (!connected && peers.length && [...edges.values()].some(edge => edge.blocked)) $('#signal-note').textContent = t('暂时未能连接，请稍后重试。');
 }
-async function enter(room, nearbyScope) {
+async function enter(room) {
+  let connectedOnce = false;
   profile.remember(room); document.body.classList.add('has-room');
   const resumeId = globalThis.crypto.randomUUID?.() || String(Date.now()) + Math.random();
   try { sessionStorage.setItem(ROOM_CACHE, JSON.stringify({ room, resumeId })); } catch {}
   const pageUrl = new URL(location.href); pageUrl.searchParams.delete('group'); pageUrl.searchParams.delete('room'); pageUrl.hash = (room.group ? 'group=' : 'room=') + room.roomId; history.replaceState({ rereResume: resumeId }, '', pageUrl);
   state.room = room; state.usage = new UsageReporter(room); state.remote = null;
-  nearby.stop(); trust.reset();
+  clearTimeout(pairFallbackTimer); $('#pair-dialog').close();
+  nearby.autoConnect=false; nearby.start(); nearby.refresh(); renderNearby();
+  if(room.localOnly)schedulePairFallback(room);
   targets.clear(); deviceResults.clear(); knownPeers.clear();
   $('#previous-files').append(...$('#chat-log').querySelectorAll('.received-item:has(.download-file)'));
   $('#transfer-staging').append($('#file-panel'));
@@ -622,17 +578,10 @@ async function enter(room, nearbyScope) {
   state.chat = room.group ? new RoomChat(room.peerId, {
     selfLabel:()=>deviceLabel(state.room),
     onMessage: message => { const peer = state.link?.members.find(p => p.peerId === message.from); chatBubble(message.text, message.from===room.peerId, peer?.label || message.label || t('房间设备'),message); },
-    onPeerOpen:id=>{
-      state.history?.connect(id);
-      if (nearby.contacts.has(nearbyScope) && !trust.saved.size) trust.saved.set(id, nearbyScope);
-      trust.onOpen(id);
-    },
+    onPeerOpen:id=>state.history?.connect(id),
     onPeerClose:id=>state.history?.disconnect(id),
-    onControl:(id,data)=>{
-      const peer = state.link?.members.find(p => p.peerId === id && p.features?.includes('remember-v1'));
-      if (!trust.receive(id,data,peer)) state.history?.receive(id,data);
-    },
-    onChange: () => { controls(); pumpChat(); renderTrust(); },
+    onControl:(id,data)=>state.history?.receive(id,data),
+    onChange: () => { controls(); pumpChat(); },
   }) : null;
   $('#join-link').value = '';
   $('#active-room-status').append($('#connection-label'));
@@ -648,10 +597,14 @@ async function enter(room, nearbyScope) {
     onChannel: (channel, peer) => { let entry = state.session.sessions.get(peer.peerId); if (!entry) { const session = createSession(peer); state.session.set(peer.peerId, session, peer); entry = state.session.sessions.get(peer.peerId); } entry.session.attachChannel(channel); },
     onMembers: (peers, edges) => { const firstPeers = !knownPeers.size && peers.length; state.chat?.updatePeers(peers.filter(p => p.features?.includes('chat-v1'))); for (const peer of peers) { if (!knownPeers.has(peer.peerId)) { knownPeers.add(peer.peerId); targets.add(peer.peerId); } const entry = state.session.sessions.get(peer.peerId); if (entry) Object.assign(entry.peer, peer); } if (firstPeers) $('#invite-options').open = false; renderDevices(peers, edges); },
     onRemoved: id => { state.session.remove(id); state.chat?.remove(id); deviceResults.delete(id); },
-    onConnected: () => { renderDevices(); error(); pumpChat(); },
+    onConnected: () => { connectedOnce = true; renderDevices(); error(); pumpChat(); },
     onSignaling: online => { $('#signal-note').textContent = online ? '' : t('房间服务暂时断开，正在恢复；已建立的直连仍可继续。'); },
     onRetryError: message => { $('#signal-note').textContent = t(message); },
-    onEnded: reason => { cleanup(t('房间已结束')); error(reason); },
+    onEnded: reason => {
+      cleanup(t('房间已结束'));
+      if (room.localOnly && !connectedOnce) showPairDialog();
+      else error(reason);
+    },
   });
   else state.link = new RoomLink(room, {
     onChannel: channel => state.session?.attachChannel(channel),
@@ -674,6 +627,7 @@ async function enter(room, nearbyScope) {
 }
 function cleanup(label = t('尚未连接')) {
   // Ending a room leaves this page idle until the user starts a connection or opens the site again.
+  clearTimeout(pairFallbackTimer);
   if (state.room) nearby.autoConnect = false;
   state.autoSendPending = false;
   state.stopQueue = true;
@@ -685,7 +639,7 @@ function cleanup(label = t('尚未连接')) {
   state.chatQueue = []; state.currentChat = null; state.busy = false; state.chatBusy = false; state.chat?.dispose(); state.chat = null;
   state.history?.dispose();state.history=null;receivingHashes.clear();renderRoomFiles();
   state.room = null; state.link?.dispose(); state.link = null; const session = state.session; state.session = null; session?.dispose();
-  trust.reset(); renderTrust(); discoveryStatus = ''; beginDiscovery();
+  beginDiscovery(); renderNearby();
   state.remote = null; targets.clear(); knownPeers.clear(); deviceResults.clear(); $('#devices-panel').hidden = true; $('#device-list').replaceChildren(); capacity(); $('#room-details').hidden = true; $('#invite-link').value = ''; $('#join-link').value = ''; $('#pair-code').value = ''; connection(label, false, label !== t('尚未连接'));
   if (state.qrUrl) { URL.revokeObjectURL(state.qrUrl); state.qrUrl = null; }
   $('#qr-dialog').close();
@@ -794,7 +748,7 @@ if (savedRoom) roomAction(async () => {
 });
 else if (inviteRoom) roomAction(() => openInitialInvite(location.href));
 else beginDiscovery();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) nearby.refresh(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { nearby.refresh(); if (!state.connected && (state.room?.localOnly || (!state.room && nearby.autoConnect))) schedulePairFallback(state.room); } });
 window.addEventListener('hashchange', () => {
   const params = new URLSearchParams(location.hash.slice(1)), id = params.get('group') || params.get('room');
   if (!id) return;

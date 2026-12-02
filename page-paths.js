@@ -1,4 +1,4 @@
-import {supportedLanguages,languageEntryFile} from './locales.js?v=nearby2';
+import {supportedLanguages,languageEntryFile} from './locales.js?v=nearby3';
 export const sitePages=['about','contact','privacy','how-to-use'];
 export function pageName(pathname){
  const name=pathname.split('/').pop();
