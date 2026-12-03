@@ -1,23 +1,23 @@
-import {UsageReporter} from './usage.js?v=files2';
-import {drawQR} from './vendor/reference/qr.js?v=files2';
-import {t,initPage,getLanguage} from './i18n.js?v=files2';
+import {UsageReporter} from './usage.js?v=endpoints1';
+import {drawQR} from './vendor/reference/qr.js?v=endpoints1';
+import {t,initPage,getLanguage} from './i18n.js?v=endpoints1';
 // Codex / 2026-10-25. Local controller. File/text bytes use the DataChannel only.
-import { TransferSession } from './transfer.js?v=files2';
-import { archiveBundle, bundleHint, isFinalCutBundle, MAX_PACKED_BYTES } from './final-cut-bundle.js?v=files2';
-import { TransferRate, formatRate } from './transfer-rate.js?v=files2';
-import { ReceiverStore } from './receiver-store.js?v=files2';
-import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=files2';
-import { GroupLink } from './group-link.js?v=files2';
-import { RoomTransfers } from './room-transfers.js?v=files2';
-import { createTransferMark } from './transfer-mark.js?v=files2';
-import { apiURL, inviteURL, readInvite } from './app-config.js?v=files2';
-import { deviceLabel, DeviceProfile } from './device-profile.js?v=files2';
-import { RoomChat } from './room-chat.js?v=files2';
-import { RoomFiles } from './room-files.js?v=files2';
-import { randomId } from './id.js?v=files2';
-import { imageType, imageAsPng, copyImage } from './image-preview.js?v=files2';
-import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=files2';
-import { NearbyClient } from './nearby.js?v=files2';
+import { TransferSession } from './transfer.js?v=endpoints1';
+import { archiveBundle, bundleHint, isFinalCutBundle, MAX_PACKED_BYTES } from './final-cut-bundle.js?v=endpoints1';
+import { TransferRate, formatRate } from './transfer-rate.js?v=endpoints1';
+import { ReceiverStore } from './receiver-store.js?v=endpoints1';
+import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=endpoints1';
+import { GroupLink } from './group-link.js?v=endpoints1';
+import { RoomTransfers } from './room-transfers.js?v=endpoints1';
+import { createTransferMark } from './transfer-mark.js?v=endpoints1';
+import { apiURL, inviteURL, readInvite } from './app-config.js?v=endpoints1';
+import { deviceLabel, DeviceProfile } from './device-profile.js?v=endpoints1';
+import { RoomChat } from './room-chat.js?v=endpoints1';
+import { RoomFiles } from './room-files.js?v=endpoints1';
+import { randomId } from './id.js?v=endpoints1';
+import { imageType, imageAsPng, copyImage } from './image-preview.js?v=endpoints1';
+import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=endpoints1';
+import { NearbyClient } from './nearby.js?v=endpoints1';
 initPage();
 const $ = selector => document.querySelector(selector);
 // Internal tools are opt-in; ordinary invitations never carry this flag.
@@ -614,7 +614,7 @@ function createSession(peer) {
 function renderDevices(peers = state.link?.members || [], edges = state.link?.edges || new Map()) {
   if (!state.room?.group) return;
   $('#devices-panel').hidden = !peers.length; $('#self-device').textContent = deviceLabel(state.room) + ' · ' + (state.room.kind || t('浏览器')) + t('（本机）');
-  $('#device-count').textContent = (peers.length + 1) + t(' / 6 台设备');
+  $('#device-count').textContent = t('{{count}} 个接收端', {count: peers.length + 1});
   const live = new Set(peers.map(p => p.peerId)); for (const id of targets) if (!live.has(id)) targets.delete(id);
   const expanded = new Set([...$('#device-list').querySelectorAll('details[open]')].map(node => node.dataset.peer));
   $('#device-list').replaceChildren();
@@ -642,7 +642,7 @@ function renderDevices(peers = state.link?.members || [], edges = state.link?.ed
   const connected = peers.filter(peer => edges.get(peer.peerId)?.connected).length;
   const blocked = peers.length > 0 && peers.every(peer => edges.get(peer.peerId)?.blocked || !peer.online);
   const retrying = peers.some(peer=>{const edge=edges.get(peer.peerId);return edge?.pc&&edge.failedPeer===edge.pc;});
-  connection(connected ? t('已直连 {{count}} 台设备', {count:connected}) : blocked ? t('直连未成功') : retrying ? t('正在重新连接…') : peers.length ? t('正在直连…') : t('等待设备加入'), connected > 0, !connected && blocked);
+  connection(connected ? t('已直连 {{count}} 个接收端', {count:connected}) : blocked ? t('直连未成功') : retrying ? t('正在重新连接…') : peers.length ? t('正在直连…') : t('等待设备加入'), connected > 0, !connected && blocked);
   $('#connection-detail').textContent = '';
   if (!connected && peers.length && [...edges.values()].some(edge => edge.blocked)) $('#signal-note').textContent = t('暂时未能连接，请稍后重试。');
 }

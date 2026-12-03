@@ -172,6 +172,8 @@ body #text-panel #text-draft { height: 44px; min-height: 44px; padding: 10px 12p
 .conversation-recipients summary { padding: 6px 0; cursor: pointer; overflow-wrap: anywhere; }
 #file-recipients { margin-inline-start: 8px; color: var(--ink); }
 #device-count { margin-inline-start: 8px; }
+.endpoint-note { margin: 0; color: var(--muted); font-size: 12px; }
+#devices-panel[hidden] + .endpoint-note { display: none; }
 .conversation-recipients .device-list { max-height: 180px; overflow: auto; margin: 4px 0; }
 #text-panel .file-bubble { width: min(100%, 350px); min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); overflow-wrap: anywhere; }
 #text-panel .file-bubble h3 { margin: 0 0 8px; }

@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Transférez photos, vidéos et fichiers entre iPhone, Android, Windows et Mac sur le même Wi-Fi ou réseau local. Gratuit, sans application ni compte. Appairage via internet.">
   <title>Transfert de fichiers téléphone-PC gratuit | WarmDrop</title><link rel="canonical" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=files2"><script type="module" src="./workspace.js?v=files2"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=endpoints1"><script type="module" src="./workspace.js?v=endpoints1"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -21,7 +21,7 @@
         <div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
-        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Connecter les appareils à proximité</h2><p>Jusqu'à 6 appareils · Même réseau</p></div></div>
+        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Connecter les appareils à proximité</h2><p>Jusqu’à 6 points de réception · Même réseau</p></div></div>
         <button id="show-pair-code" type="button" class="secondary">Utiliser un code d’association</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
           <h2 id="pair-dialog-title">Utiliser un code d’association</h2>
@@ -57,6 +57,7 @@
             <div id="chat-log" class="chat-log" role="log" aria-label="Messages dans cette salle" aria-live="polite" tabindex="0"></div>
           </div>
           <details id="devices-panel" class="conversation-recipients" hidden=""><summary><span>Envoyer des fichiers à </span><span id="file-recipients"></span><span id="device-count"></span></summary><div id="device-list" class="device-list"></div></details>
+          <p class="endpoint-note">Si vous ouvrez WarmDrop dans plusieurs navigateurs ou applications sur le même appareil, plusieurs points de réception peuvent apparaître.</p>
           <div class="chat-compose"><button id="choose-file" type="button" class="secondary" aria-label="Choisir des fichiers" aria-describedby="file-send-hint">+</button><input id="files" type="file" multiple="" hidden=""><label for="text-draft" class="sr-only">Message</label><textarea id="text-draft" maxlength="20000" placeholder="Saisissez un message, un lien ou un code" spellcheck="false" rows="1"></textarea><button id="send-text" class="primary" aria-describedby="text-send-hint" disabled="">Envoyer</button></div>
           <p id="file-send-hint" class="send-hint" role="status" hidden=""></p>
           <div class="chat-compose-meta"><p id="text-send-hint" class="send-hint" role="status"></p><span id="text-count">0 / 20,000</span></div>

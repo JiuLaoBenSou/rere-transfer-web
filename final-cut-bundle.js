@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=files2';
+import {t} from './i18n.js?v=endpoints1';
 
 export const isFinalCutBundle = name => /\.fcpxmld$/i.test(name);
 export const MAX_PACKED_BYTES = 64 * 1024 ** 2;
@@ -9,7 +9,7 @@ export function bundleHint() {
 }
 
 export async function archiveBundle(root, budget = MAX_PACKED_BYTES) {
-  const {Zip,ZipPassThrough} = await import('./vendor/fflate/browser.js?v=files2');
+  const {Zip,ZipPassThrough} = await import('./vendor/fflate/browser.js?v=endpoints1');
   const parts = [];
   const zip = new Zip((error, bytes) => {
     if (error) throw error;

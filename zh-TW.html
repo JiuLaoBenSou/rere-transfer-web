@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="免費手機電腦檔案傳輸工具，支援 iPhone、Android、Windows 和 Mac 互傳照片、影片、文件與文字。在同一 Wi-Fi 或區域網路開啟網頁，掃碼或輸入配對碼即可傳輸，免安裝、免註冊。配對需要連網，檔案在裝置間直接傳送，不上傳伺服器。">
   <title>手機電腦互傳檔案｜免費區域網路傳輸、免安裝 - 熱熱傳</title><link rel="canonical" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=files2"><script type="module" src="./workspace.js?v=files2"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=endpoints1"><script type="module" src="./workspace.js?v=endpoints1"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -21,7 +21,7 @@
         <div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
-        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">連線身邊的裝置</h2><p>最多 6 臺 · 同一網路</p></div></div>
+        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">連線身邊的裝置</h2><p>最多 6 個接收端 · 同一網路</p></div></div>
         <button id="show-pair-code" type="button" class="secondary">使用配對碼</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
           <h2 id="pair-dialog-title">使用配對碼</h2>
@@ -57,6 +57,7 @@
             <div id="chat-log" class="chat-log" role="log" aria-label="當前房間聊天消息" aria-live="polite" tabindex="0"></div>
           </div>
           <details id="devices-panel" class="conversation-recipients" hidden=""><summary><span>檔案發給</span><span id="file-recipients"></span><span id="device-count"></span></summary><div id="device-list" class="device-list"></div></details>
+          <p class="endpoint-note">在同一台裝置的多個瀏覽器或平台開啟熱熱傳，可能會顯示為多個接收端。</p>
           <div class="chat-compose"><button id="choose-file" type="button" class="secondary" aria-label="選擇檔案" aria-describedby="file-send-hint">+</button><input id="files" type="file" multiple="" hidden=""><label for="text-draft" class="sr-only">消息內容</label><textarea id="text-draft" maxlength="20000" placeholder="輸入消息、鏈接或代碼" spellcheck="false" rows="1"></textarea><button id="send-text" class="primary" aria-describedby="text-send-hint" disabled="">傳送</button></div>
           <p id="file-send-hint" class="send-hint" role="status" hidden=""></p>
           <div class="chat-compose-meta"><p id="text-send-hint" class="send-hint" role="status"></p><span id="text-count">0 / 20,000</span></div>

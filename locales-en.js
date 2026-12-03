@@ -1,4 +1,8 @@
 export default {
+  "已直连 {{count}} 个接收端": "Connected endpoints: {{count}}",
+  "{{count}} 个接收端": "{{count}} receiving endpoints",
+  "最多 6 个接收端 · 同一网络": "Up to 6 receiving endpoints · Same network",
+  "同一台设备在多个浏览器或平台打开热热传，可能会显示为多个接收端。": "Using WarmDrop in multiple browsers or apps on the same device can show multiple receiving endpoints.",
   "这是 Final Cut Pro 工程包。请拖入原始工程包，或在 Finder 中压缩成 ZIP 再发送。": "This is a Final Cut Pro bundle. Drop the original bundle here or compress it to a ZIP in Finder before sending.",
   "无法读取原文件，请确认文件仍在原位置并重新选择。": "Could not read the source file. Check that it is still in its original location and select it again.",
   "请选择文件，或把文件夹压缩成 ZIP 再发送。": "Choose files, or compress the folder into a ZIP before sending.",
