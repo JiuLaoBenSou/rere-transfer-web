@@ -1,8 +1,8 @@
-import i18next from './vendor/i18next/i18next.js?v=files1';
-import LanguageDetector from './vendor/i18next/detector.js?v=files1';
-import en from './locales-en.js?v=files1';
-import {supportedLanguages,loadCatalog,localeCatalogs,languageEntryFile} from './locales.js?v=files1';
-import {localizedPagePath,pageName} from './page-paths.js?v=files1';
+import i18next from './vendor/i18next/i18next.js?v=files2';
+import LanguageDetector from './vendor/i18next/detector.js?v=files2';
+import en from './locales-en.js?v=files2';
+import {supportedLanguages,loadCatalog,localeCatalogs,languageEntryFile} from './locales.js?v=files2';
+import {localizedPagePath,pageName} from './page-paths.js?v=files2';
 export function resolveLanguage({query,saved,languages=[]}={}){
  for(const value of[query,saved,...languages]){if(/^zh-(TW|HK|MO|Hant)(?:-|$)/i.test(value||''))return'zh-TW';if(/^zh(?:-|$)/i.test(value||''))return'zh-CN';const short=String(value||'').toLowerCase().split('-')[0];if(supportedLanguages.some(([code])=>code===short))return short;}return'zh-CN';
 }

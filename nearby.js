@@ -1,5 +1,5 @@
-import { apiURL } from './app-config.js?v=files1';
-import { deviceKind } from './device-profile.js?v=files1';
+import { apiURL } from './app-config.js?v=files2';
+import { deviceKind } from './device-profile.js?v=files2';
 
 const HIDE = 'rere-hide-nearby-v1';
 

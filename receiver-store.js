@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=files1';
+import {t} from './i18n.js?v=files2';
 // Codex / 2026-10-25. Ephemeral receiver storage. No server file payloads.
-import { randomId } from './id.js?v=files1';
+import { randomId } from './id.js?v=files2';
 export const MEMORY_FILE = 32 * 1024 * 1024;
 export const MEMORY_INBOX = 64 * 1024 * 1024;
 const ROOT = 'rere-transfer-temp-v2';
@@ -56,7 +56,11 @@ export class ReceiverStore {
       catch { await this.directory.removeEntry(name).catch(() => {}); throw new Error(t('无法创建临时接收文件，请检查浏览器存储空间。')); }
       this.diskReserved += meta.size;
     }
-    const finishWriter = () => { writer = null; this.diskReserved -= meta.size; };
+    const finishWriter = () => {
+      if (!writer) return;
+      writer = null;
+      this.diskReserved -= meta.size;
+    };
     const parts = []; let offset = 0, finished = false, released = false, closing = false, releasing = null;
     const entry = {
       mode: disk ? 'disk' : 'memory',
