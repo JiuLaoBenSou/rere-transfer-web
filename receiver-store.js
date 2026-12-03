@@ -1,17 +1,16 @@
-import {t} from './i18n.js?v=nearby4';
+import {t} from './i18n.js?v=files1';
 // Codex / 2026-10-25. Ephemeral receiver storage. No server file payloads.
-import { randomId } from './id.js?v=nearby4';
+import { randomId } from './id.js?v=files1';
 export const MEMORY_FILE = 32 * 1024 * 1024;
 export const MEMORY_INBOX = 64 * 1024 * 1024;
-export const DISK_FILE = 2 * 1024 * 1024 * 1024;
-const DISK_INBOX = 4 * 1024 * 1024 * 1024, ROOT = 'rere-transfer-temp-v2';
+const ROOT = 'rere-transfer-temp-v2';
 export class ReceiverStore {
   constructor({ memoryOnly = false, navigator: nav = globalThis.navigator } = {}) {
-    this.nav = nav; this.mode = 'memory'; this.entries = new Map(); this.retained = 0; this.disposed = false;
+    this.nav = nav; this.mode = 'memory'; this.entries = new Map(); this.retained = 0; this.diskReserved = 0; this.disposed = false;
     this.ready = this.initialize(memoryOnly);
   }
-  get maxFile() { return this.mode === 'disk' ? DISK_FILE : MEMORY_FILE; }
-  get maxInbox() { return this.mode === 'disk' ? DISK_INBOX : MEMORY_INBOX; }
+  get maxFile() { return this.mode === 'disk' ? Number.MAX_SAFE_INTEGER : MEMORY_FILE; }
+  get maxInbox() { return this.mode === 'disk' ? Number.MAX_SAFE_INTEGER : MEMORY_INBOX; }
   async initialize(memoryOnly) {
     if (memoryOnly || !this.nav?.storage?.getDirectory || !this.nav?.locks?.request) return this;
     try {
@@ -49,11 +48,15 @@ export class ReceiverStore {
     const disk = this.mode === 'disk' && meta.kind === 'file';
     const name = `${randomId()}.part`;
     if (disk) {
-      const estimate = await this.nav.storage.estimate?.();
-      if (estimate && estimate.quota - estimate.usage < meta.size + 1024 * 1024) throw new Error(t('此设备临时存储空间不足，请先清理空间。'));
+      let estimate;
+      try { estimate = await this.nav.storage.estimate?.(); } catch {}
+      if (Number.isFinite(estimate?.quota) && Number.isFinite(estimate?.usage) &&
+          estimate.quota - estimate.usage - this.diskReserved < meta.size + 1024 * 1024) throw new Error(t('此设备临时存储空间不足，请先清理空间。'));
       try { fileHandle = await this.directory.getFileHandle(name, { create: true }); writer = await fileHandle.createWritable(); }
       catch { await this.directory.removeEntry(name).catch(() => {}); throw new Error(t('无法创建临时接收文件，请检查浏览器存储空间。')); }
+      this.diskReserved += meta.size;
     }
+    const finishWriter = () => { writer = null; this.diskReserved -= meta.size; };
     const parts = []; let offset = 0, finished = false, released = false, closing = false, releasing = null;
     const entry = {
       mode: disk ? 'disk' : 'memory',
@@ -65,7 +68,7 @@ export class ReceiverStore {
       },
       finish: async () => {
         if (released || offset !== meta.size) throw new Error(t('接收文件不完整。'));
-        if (disk) { await writer.close(); writer = null; }
+        if (disk) { await writer.close(); finishWriter(); }
         finished = true;
         return disk ? fileHandle.getFile() : new Blob(parts, { type: 'application/octet-stream' });
       },
@@ -74,7 +77,7 @@ export class ReceiverStore {
         if (releasing) return releasing;
         closing = true;
         releasing = (async () => {
-          if (writer) { await writer.abort().catch(() => {}); writer = null; }
+          if (writer) { await writer.abort().catch(() => {}); finishWriter(); }
           if (disk) {
             try { await this.directory.removeEntry(name); }
             catch (error) { if (error.name !== 'NotFoundError') throw new Error(t('临时文件清理失败，请再次清空收件箱。')); }

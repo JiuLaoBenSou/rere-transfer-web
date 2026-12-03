@@ -177,6 +177,9 @@ body #text-panel #text-draft { height: 44px; min-height: 44px; padding: 10px 12p
 #text-panel .file-bubble h3 { margin: 0 0 8px; }
 #text-panel .file-bubble p { display: block; margin: 5px 0; }
 #text-panel .file-list li { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+#text-panel .queue-summary { position: sticky; top: 0; z-index: 1; padding: 6px 0; background: var(--soft); font-weight: 700; }
+#text-panel .file-list { max-height: 132px; overflow-y: auto; overscroll-behavior: contain; }
+#text-panel .file-list .file-reason { flex-basis: 100%; }
 #text-panel .file-state { margin-inline-start: auto; }
 #text-panel .file-bubble .send-feedback { margin: 8px 0 0; }
 #text-panel .file-bubble .actions { margin-top: 8px; }

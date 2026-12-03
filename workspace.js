@@ -1,22 +1,23 @@
-import {UsageReporter} from './usage.js?v=nearby4';
-import {drawQR} from './vendor/reference/qr.js?v=nearby4';
-import {t,initPage,getLanguage} from './i18n.js?v=nearby4';
+import {UsageReporter} from './usage.js?v=files1';
+import {drawQR} from './vendor/reference/qr.js?v=files1';
+import {t,initPage,getLanguage} from './i18n.js?v=files1';
 // Codex / 2026-10-25. Local controller. File/text bytes use the DataChannel only.
-import { TransferSession, MAX_FILE } from './transfer.js?v=nearby4';
-import { TransferRate, formatRate } from './transfer-rate.js?v=nearby4';
-import { ReceiverStore } from './receiver-store.js?v=nearby4';
-import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=nearby4';
-import { GroupLink } from './group-link.js?v=nearby4';
-import { RoomTransfers } from './room-transfers.js?v=nearby4';
-import { createTransferMark } from './transfer-mark.js?v=nearby4';
-import { apiURL, inviteURL, readInvite } from './app-config.js?v=nearby4';
-import { deviceLabel, DeviceProfile } from './device-profile.js?v=nearby4';
-import { RoomChat } from './room-chat.js?v=nearby4';
-import { RoomFiles } from './room-files.js?v=nearby4';
-import { randomId } from './id.js?v=nearby4';
-import { imageType, imageAsPng, copyImage } from './image-preview.js?v=nearby4';
-import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=nearby4';
-import { NearbyClient } from './nearby.js?v=nearby4';
+import { TransferSession } from './transfer.js?v=files1';
+import { archiveBundle, bundleHint, isFinalCutBundle, MAX_PACKED_BYTES } from './final-cut-bundle.js?v=files1';
+import { TransferRate, formatRate } from './transfer-rate.js?v=files1';
+import { ReceiverStore } from './receiver-store.js?v=files1';
+import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=files1';
+import { GroupLink } from './group-link.js?v=files1';
+import { RoomTransfers } from './room-transfers.js?v=files1';
+import { createTransferMark } from './transfer-mark.js?v=files1';
+import { apiURL, inviteURL, readInvite } from './app-config.js?v=files1';
+import { deviceLabel, DeviceProfile } from './device-profile.js?v=files1';
+import { RoomChat } from './room-chat.js?v=files1';
+import { RoomFiles } from './room-files.js?v=files1';
+import { randomId } from './id.js?v=files1';
+import { imageType, imageAsPng, copyImage } from './image-preview.js?v=files1';
+import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=files1';
+import { NearbyClient } from './nearby.js?v=files1';
 initPage();
 const $ = selector => document.querySelector(selector);
 // Internal tools are opt-in; ordinary invitations never carry this flag.
@@ -88,12 +89,12 @@ function fileRecipientsReady() {
   return !state.room?.group || [...targets].some(id => state.session.connected.includes(id));
 }
 function scheduleAutoSend() {
-  if (!state.autoSendPending || state.busy || autoSendScheduled || !fileRecipientsReady()) return;
+  if (!state.autoSendPending || state.busy || state.preparingDrop || autoSendScheduled || !fileRecipientsReady()) return;
   autoSendScheduled = true;
   // Connection and capability callbacks can render repeatedly in the same turn.
   queueMicrotask(() => {
     autoSendScheduled = false;
-    if (state.autoSendPending && !state.busy && fileRecipientsReady()) sendQueue();
+    if (state.autoSendPending && !state.busy && !state.preparingDrop && fileRecipientsReady()) sendQueue();
   });
 }
 function controls() {
@@ -104,7 +105,7 @@ function controls() {
   $('#retry-files').disabled = !fileRecipientsReady() || state.busy;
   const chatReady = state.room?.group ? !!state.chat?.connected.length : state.connected && !state.busy;
   $('#send-text').disabled = !chatReady || !$('#text-draft').value.trim().length || state.chatQueue.length >= 20;
-  $('#choose-file').disabled = $('#files').disabled = state.busy; $('#clear-files').disabled = state.busy;
+  $('#choose-file').disabled = $('#files').disabled = $('#clear-files').disabled = state.busy || state.preparingDrop===true;
   $('#cancel-send').hidden = !state.busy; $('#language-select').disabled = state.busy || !!state.session?.incoming;
   $('#reconnect').hidden = $('#reconnect').disabled = !reconnectNeeded();
   document.querySelectorAll('.device-row input').forEach(input => { input.disabled = state.busy; });
@@ -297,14 +298,18 @@ function addToConversation(item, at = Date.now(), id = '', follow = false) {
 function renderFiles() {
   const follow = keepConversationAtEnd();
   $('#file-list').replaceChildren();
-  const labels = { pending: t('待发送'), sending: t('发送中'), done: t('已接收 ✓'), failed: t('未完成'), cancelled: t('已停止') };
-  for (const item of state.files) {
+  const labels = { pending: t('待发送'), sending: t('发送中'), done: t('已接收 ✓'), failed: t('未完成'), unreadable:t('未完成'), cancelled: t('已停止') };
+  for (const [index,item] of state.files.entries()) {
     const li = document.createElement('li'); li.dataset.status = item.status;
-    const title = textElement('span', item.file.name); title.title = item.reason || item.file.name;
-    li.append(title, textElement('span', formatBytes(item.file.size) + ' · ' + labels[item.status], 'file-state')); $('#file-list').append(li);
+    const title = textElement('span', (index+1)+'. '+item.name); title.title = item.name;
+    li.append(title, textElement('span', (item.file?formatBytes(item.file.size)+' · ':'') + labels[item.status], 'file-state'));
+    if(item.reason)li.append(textElement('small',item.reason,'file-reason'));
+    $('#file-list').append(li);
   }
   const done = state.files.filter(item => item.status === 'done').length;
-  $('#queue-summary').textContent = state.files.length > 1 ? done + ' / ' + state.files.length + t(' 个文件已接收') : '';
+  const current = state.files.findIndex(item=>item.status==='sending');
+  $('#queue-summary').textContent = state.files.length
+    ? t('已完成 {{done}} / {{total}} 个文件',{done,total:state.files.length}) + (current>=0?' · '+t('正在发送第 {{index}} 个',{index:current+1}):'') : '';
   $('#file-actions').hidden = !state.files.some(item => item.status !== 'done'); controls();
   follow();
 }
@@ -312,18 +317,20 @@ function selected(files) {
   if (state.busy) return;
   const list = Array.from(files);
   if (list.length > 20) { error(t('一次最多选择 20 个文件。')); return; }
-  if (list.some(file => file.size > MAX_FILE)) { error(t('单文件超过本版 2 GiB 上限，请选择较小的文件。')); return; }
   const batch = $('#file-panel');
-  const sent = [...$('#file-list').children].filter(node => node.dataset.status === 'done');
-  if (sent.length && batch.parentElement === $('#chat-log')) {
+  if (state.files.some(item=>item.status!=='pending') && batch.parentElement === $('#chat-log')) {
     const archive = textElement('article', '', batch.className);
     archive.dataset.at = batch.dataset.at; archive.dataset.message = batch.dataset.message;
-    const entries = textElement('ul', '', 'file-list'); entries.append(...sent);
-    archive.append(textElement('div', t('我'), 'chat-meta'), entries); batch.before(archive);
+    const entries = textElement('ol', '', 'file-list'); entries.append(...$('#file-list').children);
+    archive.append(textElement('div', t('我'), 'chat-meta'),textElement('p',$('#queue-summary').textContent,'queue-summary'), entries);
+    batch.before(archive);
   }
   $('#transfer-staging').append(batch);
   $('.send-feedback').hidden = true; $('#send-status').textContent = ''; $('#send-progress').value = 0;
-  error(); state.files = list.map(file => ({ file, status: 'pending' })); state.autoSendPending = list.length > 0; renderFiles();
+  error(); state.files = list.map(file => file.reason || isFinalCutBundle(file.name)
+    ? {name:file.name,status:'unreadable',reason:file.reason||bundleHint()}
+    : {file,name:file.name,status:'pending'});
+  state.autoSendPending = state.files.some(item=>item.file); renderFiles();
   if (list.length) addToConversation(batch, Date.now(), '', true);
   else updateConversation();
 }
@@ -338,16 +345,36 @@ const dropZone = $('#drop-zone');
 for (const type of ['dragenter', 'dragover']) dropZone.addEventListener(type, event => {
   if (!event.dataTransfer?.types.includes('Files')) return;
   event.preventDefault();
-  event.dataTransfer.dropEffect = state.busy ? 'none' : 'copy';
-  if (!state.busy) dropZone.classList.add('drag-over');
+  event.dataTransfer.dropEffect = state.busy || state.preparingDrop ? 'none' : 'copy';
+  if (!state.busy && !state.preparingDrop) dropZone.classList.add('drag-over');
 });
 dropZone.addEventListener('dragleave', event => {
   if (!dropZone.contains(event.relatedTarget)) dropZone.classList.remove('drag-over');
 });
-dropZone.addEventListener('drop', event => {
+dropZone.addEventListener('drop', async event => {
   dropZone.classList.remove('drag-over');
-  if (!event.dataTransfer?.files.length) return;
-  event.preventDefault(); selected(event.dataTransfer.files);
+  if (!event.dataTransfer?.types.includes('Files')) return;
+  event.preventDefault();
+  if (state.busy || state.preparingDrop) return;
+  const sources = [...event.dataTransfer.items].filter(item=>item.kind==='file')
+    .map(item=>({entry:item.webkitGetAsEntry?.(),file:item.getAsFile()}));
+  if (!sources.length) { selected(event.dataTransfer.files); return; }
+  if (sources.length>20) { error(t('一次最多选择 20 个文件。')); return; }
+  state.preparingDrop=true; controls();
+  const files=[];
+  let budget=MAX_PACKED_BYTES;
+  try {
+    for (const {entry,file} of sources) {
+      if (!entry?.isDirectory) { if(file)files.push(file); continue; }
+      if (!isFinalCutBundle(entry.name)) {
+        files.push({name:entry.name,reason:t('请选择文件，或把文件夹压缩成 ZIP 再发送。')});
+        continue;
+      }
+      try { const archive=await archiveBundle(entry,budget); files.push(archive); budget-=archive.size; }
+      catch { files.push({name:entry.name,reason:bundleHint()}); }
+    }
+  } finally { state.preparingDrop=false; }
+  selected(files);
 });
 $('#text-draft').addEventListener('input', () => { $('#text-count').textContent = $('#text-draft').value.length.toLocaleString('zh-CN') + ' / 20,000'; controls(); });
 $('#text-draft').addEventListener('keydown', event => { if (!event.isComposing && event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); $('#send-text').click(); } });
@@ -370,18 +397,21 @@ function sendQueue() {
   const recipients = [...targets];
   sending(async session => {
     for (const item of state.files) {
-      if (item.status === 'done') continue;
-      if (state.stopQueue) break;
+      if (!item.file || item.status === 'done') continue;
+      if (state.stopQueue || session!==state.session) break;
       sendRates.clear(); renderRates(); item.status = 'sending'; item.reason = ''; renderFiles();
       try {
         if (state.room?.group) { item.delivered ||= new Set(); await session.sendFile(item.file, recipients, item.delivered); }
         else await session.sendFile(item.file);
         item.status = 'done';
       }
-      catch (e) { item.status = state.stopQueue ? 'cancelled' : 'failed'; item.reason = e.message; renderFiles(); throw e; }
+      catch (e) { item.status = state.stopQueue ? 'cancelled' : 'failed'; item.reason = e.message; }
       renderFiles();
     }
-    sendStatus(state.stopQueue ? t('发送队列已停止。未完成的文件可再次发送。') : t('队列发送完成，对方已接收并校验。'));
+    if(session!==state.session)return;
+    const failed = state.files.findLast(item=>item.status==='failed');
+    sendStatus(state.stopQueue ? t('发送队列已停止。未完成的文件可再次发送。') : state.files.every(item=>item.status==='done')
+      ? t('队列发送完成，对方已接收并校验。') : failed?.reason || t('此批次有未完成的文件。'));
   });
 }
 $('#retry-files').addEventListener('click', sendQueue);
@@ -537,7 +567,10 @@ function onReceived(result) {
   follow(); notifyInbox(item, t('收到文件'));
 }
 function capacity() {
-  $('#capacity-note').textContent = t('本机接收：') + (store.mode === 'disk' ? t('临时磁盘模式') : t('内存模式')) + t(' · 单文件最多 ') + formatBytes(store.maxFile) + t(' · 已接收文件 ') + formatBytes(store.retained) + ' / ' + formatBytes(store.maxInbox) + t('，最多 20 条。') + (state.remote ? t(' 对方单文件上限 ') + formatBytes(state.remote.maxFile) + '。' : '');
+  const disk = store.mode==='disk';
+  $('#capacity-note').textContent = t('本机接收：') + (disk ? t('临时磁盘模式')+' · '+t('按可用存储空间接收') : t('内存模式')+t(' · 单文件最多 ')+formatBytes(store.maxFile)) +
+    t(' · 已接收文件 ') + formatBytes(store.retained) + (disk?'':' / '+formatBytes(store.maxInbox)) + t('，最多 20 条。') +
+    (state.remote ? (state.remote.diskQuota?' · '+t('按可用存储空间接收'):t(' 对方单文件上限 ')+formatBytes(state.remote.maxFile)+'。') : '');
 }
 store.ready.then(capacity);
 async function clearInbox() {
@@ -594,7 +627,7 @@ function renderDevices(peers = state.link?.members || [], edges = state.link?.ed
     input.addEventListener('change', () => { if (input.checked) targets.add(peer.peerId); else targets.delete(peer.peerId); controls(); });
     const detail = textElement('span', deviceResults.get(peer.peerId) || (ready ? t('已直连') : edge?.blocked ? t('未连通 · 可重新连接') : !peer.online ? t('暂时离线 · 等待恢复') : edge?.failedPeer===edge?.pc && edge?.pc ? t('连接失败 · 正在重试') : t('正在直连…')), 'device-status');
     const remote = state.session?.sessions.get(peer.peerId)?.session.remote;
-    if (remote) detail.textContent += t(' · 单文件 ') + formatBytes(remote.maxFile);
+    if (remote) detail.textContent += remote.diskQuota?' · '+t('按可用存储空间接收'):t(' · 单文件 ') + formatBytes(remote.maxFile);
     label.append(input, textElement('span', peer.label + ' · ' + (peer.kind || t('浏览器'))), detail); $('#device-list').append(label);
     if (debugMode && ((!ready && edge) || edge?.lastError)) {
       const info = document.createElement('details'); info.className = 'peer-diagnostics';

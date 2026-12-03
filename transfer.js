@@ -1,10 +1,11 @@
-import {t} from './i18n.js?v=nearby4';
+import {t} from './i18n.js?v=files1';
 // Codex / 2026-10-25. Protocol v2: bounded blocks, ACK, integrity, same-page resume.
-import { createHasher, sha256, hex } from './hash.js?v=nearby4';
-import { randomId } from './id.js?v=nearby4';
-import { ReceiverStore, DISK_FILE } from './receiver-store.js?v=nearby4';
+import { createHasher, sha256, hex } from './hash.js?v=files1';
+import { randomId } from './id.js?v=files1';
+import { ReceiverStore } from './receiver-store.js?v=files1';
 export { sha256 };
-export const MAX_FILE = DISK_FILE, MAX_TEXT = 20000, BLOCK = 256 * 1024;
+export const MAX_TEXT = 20000, BLOCK = 256 * 1024;
+const LEGACY_DISK_LIMIT = 2 * 1024 ** 3;
 const CHUNK = 16 * 1024;
 const MAX_WINDOW = 4; // At most 1 MiB in flight; larger cold bursts regressed browser tests.
 const noop = () => {};
@@ -22,7 +23,11 @@ export class TransferSession {
     this.ready = this.store.ready.then(() => { this.hooks.onLocalCapabilities(this.capabilities()); });
     if (channel) this.attachChannel(channel);
   }
-  capabilities() { return { version: 2, mode: this.store.mode, maxFile: this.store.maxFile, maxInbox: this.store.maxInbox, receiveWindow: MAX_WINDOW }; }
+  capabilities() {
+    const diskQuota = this.store.mode === 'disk';
+    return {version:2, mode:this.store.mode, maxFile:Math.min(this.store.maxFile, LEGACY_DISK_LIMIT),
+      maxInbox:Math.min(this.store.maxInbox, 2 * LEGACY_DISK_LIMIT), ...(diskQuota?{diskQuota}:{}), receiveWindow:MAX_WINDOW};
+  }
   attachChannel(channel) {
     if (this.disposed) return;
     if (this.channel && this.channel !== channel) {
@@ -112,8 +117,14 @@ export class TransferSession {
     });
   }
   async sendFile(file) {
-    if (!Number.isSafeInteger(file.size) || file.size > MAX_FILE) throw new Error(t('单文件超过本版 2 GiB 上限。'));
-    return this.send({ kind: 'file', name: file.name.slice(0, 255), size: file.size }, (start, end) => file.slice(start, end).arrayBuffer());
+    if (!Number.isSafeInteger(file.size) || file.size < 0) throw new Error(t('接收文件大小异常。'));
+    return this.send({kind:'file',name:file.name.slice(0,255),size:file.size}, async (start,end)=>{
+      try { return await file.slice(start,end).arrayBuffer(); }
+      catch(error) {
+        if (['NotFoundError','NotReadableError'].includes(error.name)) throw new Error(t('无法读取原文件，请确认文件仍在原位置并重新选择。'));
+        throw error;
+      }
+    });
   }
   async sendText(text) {
     if (!text || text.length > MAX_TEXT) throw new Error(t('请输入 1–20,000 个字符。'));
@@ -126,7 +137,7 @@ export class TransferSession {
     this.outgoing = job;
     try {
       await this.ready; await this.waitConnected(job);
-      if (job.kind === 'file' && this.remote && job.size > this.remote.maxFile) throw new Error(t('对方浏览器当前仅支持较小文件，请查看接收上限。'));
+      if (job.kind === 'file' && this.remote && !this.remote.diskQuota && job.size > this.remote.maxFile) throw new Error(t('对方浏览器当前仅支持较小文件，请查看接收上限。'));
       this.hooks.onPrepareStart(); this.hooks.onSendStatus(t('正在准备校验…'));
       const hash = createHasher();
       for (let offset = 0; offset < job.size; offset += BLOCK) {
@@ -234,7 +245,7 @@ export class TransferSession {
   }
   validMeta(msg) {
     return msg.version === 2 && ['file', 'text'].includes(msg.kind) && typeof msg.name === 'string' && msg.name.length <= 255 &&
-      Number.isSafeInteger(msg.size) && msg.size >= 0 && msg.size <= (msg.kind === 'text' ? 65536 : MAX_FILE) && /^[a-f0-9]{64}$/.test(msg.hash);
+      Number.isSafeInteger(msg.size) && msg.size >= 0 && (msg.kind !== 'text' || msg.size <= 65536) && /^[a-f0-9]{64}$/.test(msg.hash);
   }
   async receive(raw) {
     if (raw instanceof ArrayBuffer) {
@@ -246,8 +257,8 @@ export class TransferSession {
     const msg = JSON.parse(raw);
     if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return;
     if (msg.type === 'hello') {
-      if (msg.version !== 2 || !Number.isSafeInteger(msg.maxFile) || msg.maxFile < 0 || msg.maxFile > MAX_FILE) return;
-      this.remote = { mode: msg.mode === 'disk' ? 'disk' : 'memory', maxFile: msg.maxFile,
+      if (msg.version !== 2 || !Number.isSafeInteger(msg.maxFile) || msg.maxFile < 0) return;
+      this.remote = { mode: msg.mode === 'disk' ? 'disk' : 'memory', maxFile: msg.maxFile, diskQuota:msg.mode==='disk'&&msg.diskQuota===true,
         receiveWindow: Number.isInteger(msg.receiveWindow) && msg.receiveWindow > 0 ? Math.min(MAX_WINDOW, msg.receiveWindow) : 1 };
       this.hooks.onRemoteCapabilities(this.remote); return;
     }

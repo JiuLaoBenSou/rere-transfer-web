@@ -1,10 +1,10 @@
 // Room-only file catalog. Metadata travels over chat DataChannels; bytes use the existing verified file transport.
-import {randomId} from './id.js?v=nearby4';
+import {randomId} from './id.js?v=files1';
 const HASH=/^[a-f0-9]{64}$/,PEER=/^\d{6}$/,REQUEST=/^[a-f0-9-]{36}$/i;
 export class RoomFiles {
  constructor(selfId,hooks={}){this.selfId=selfId;this.hooks=hooks;this.peers=new Set();this.entries=new Map();this.local=new Map();this.pending=new Map();this.serving=new Set();this.disposed=false;}
  send(to,data){if(!this.disposed&&this.peers.has(to))this.hooks.send?.(to,data);}
- valid(m){return m&&HASH.test(m.id)&&PEER.test(m.from)&&typeof m.name==='string'&&m.name.length>0&&m.name.length<=255&&typeof m.label==='string'&&m.label.length<=80&&Number.isSafeInteger(m.size)&&m.size>=0&&m.size<=2147483648&&Number.isSafeInteger(m.at)&&m.at>=0&&m.at<=Date.now()+300000;}
+ valid(m){return m&&HASH.test(m.id)&&PEER.test(m.from)&&typeof m.name==='string'&&m.name.length>0&&m.name.length<=255&&typeof m.label==='string'&&m.label.length<=80&&Number.isSafeInteger(m.size)&&m.size>=0&&m.size<=4294967296&&Number.isSafeInteger(m.at)&&m.at>=0&&m.at<=Date.now()+300000;}
  changed(){this.hooks.onChange?.();}
  connect(id){if(this.disposed||!PEER.test(id))return;this.peers.add(id);this.send(id,{type:'file-sync'});this.changed();}
  disconnect(id){this.peers.delete(id);for(const entry of this.entries.values())entry.holders.delete(id);for(const[key,p]of this.pending)if(p.peer===id)this.finish(key,'unavailable');this.changed();}
