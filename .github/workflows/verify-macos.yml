@@ -1,0 +1,63 @@
+name: Verify macOS release bundles
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Desktop release version, such as 0.8.1
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    env:
+      VERSION: ${{ inputs.version }}
+      ARCH: ${{ matrix.arch }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Download staging package and apply an ad-hoc signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          input="WarmDrop-${VERSION}-macos-${ARCH}-unsigned.zip"
+          gh release download "desktop-v${VERSION}-macos-build" --pattern "$input" --dir "$RUNNER_TEMP" --repo "$GITHUB_REPOSITORY"
+          mkdir "$RUNNER_TEMP/work"
+          ditto -x -k "$RUNNER_TEMP/$input" "$RUNNER_TEMP/work"
+          bundle="$RUNNER_TEMP/work/WarmDrop.app"
+          codesign --force --deep --sign - "$bundle"
+          codesign --verify --deep --strict "$bundle"
+          file "$bundle/Contents/MacOS/Electron"
+      - name: Test packaged client and public web in both directions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd .github/qa
+          npm install --no-save --no-audit --no-fund playwright@1.62.1
+          npx playwright install chromium
+          node desktop-package.browser.mjs "$RUNNER_TEMP/work/WarmDrop.app/Contents/MacOS/Electron"
+      - name: Attach the verified application to the desktop release
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/WarmDrop-${VERSION}-macos-${ARCH}.zip"
+          ditto -c -k --keepParent "$RUNNER_TEMP/work/WarmDrop.app" "$output"
+          shasum -a 256 "$output"
+          gh release upload "desktop-v${VERSION}" "$output" --repo "$GITHUB_REPOSITORY"

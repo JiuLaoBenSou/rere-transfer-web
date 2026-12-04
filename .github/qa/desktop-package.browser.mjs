@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import os from 'node:os';
+
+const require = createRequire(import.meta.url);
+const { _electron, chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const executablePath = path.resolve(process.argv[2]);
+const output = await mkdtemp(path.join(process.env.RERE_QA_ROOT || os.tmpdir(),'warmdrop-qa-'));
+const site = 'https://rerechuan.com';
+const testUrl = site + '/?lang=zh-CN&theme=ember&stats=test';
+let app, browser;
+try {
+  app = await _electron.launch({executablePath,args:[`--user-data-dir=${path.join(output,'profile')}`],timeout:40000});
+  const desktop = await app.firstWindow({timeout:40000});
+  await desktop.locator('#language-select').waitFor({timeout:20000});
+  assert.equal(new URL(desktop.url()).origin,site);
+  assert.equal(await desktop.evaluate(()=>window.isSecureContext && typeof RTCPeerConnection === 'function' && typeof window.require === 'undefined'),true);
+  assert.match(await desktop.locator('script[src*="workspace.js"]').getAttribute('src'),/v=streamhash2/);
+  await desktop.evaluate(async()=>{
+    const health=await fetch('https://api.rerechuan.com/api/health',{signal:AbortSignal.timeout(8000)});
+    if(!health.ok||!(await health.json()).ok)throw Error('Production signaling unavailable');
+    localStorage.setItem('rere-hide-nearby-v1','1');
+  });
+  browser = await chromium.launch(process.env.RERE_CHROME_CHANNEL ? {channel:process.env.RERE_CHROME_CHANNEL,headless:true} : {headless:true});
+  const context = await browser.newContext({locale:'zh-CN',acceptDownloads:true});
+  await context.addInitScript(()=>localStorage.setItem('rere-hide-nearby-v1','1'));
+  const webpage = await context.newPage();
+  const errors=[];
+  for(const page of [desktop,webpage])page.on('pageerror',error=>errors.push(error.message));
+  await Promise.all([desktop.goto(testUrl),webpage.goto(testUrl)]);
+  for(const page of [desktop,webpage]){
+    await page.locator('#show-pair-code').click();
+    await page.locator('#my-pair-code').filter({hasText:/\d{3} \d{3}/}).waitFor();
+  }
+  const code=(await desktop.locator('#my-pair-code').textContent()).replace(/\D/g,'');
+  await webpage.locator('#pair-code').fill(code);
+  await webpage.locator('#pair-form button').click();
+  await Promise.all([desktop,webpage].map(page=>page.locator('#connection-label.connected').waitFor({timeout:45000})));
+  const sample=Buffer.alloc(1024*1024+19,0x8b);
+  await desktop.locator('#files').setInputFiles({name:'desktop-to-web.dat',mimeType:'application/octet-stream',buffer:sample});
+  const webLink=webpage.locator('.download-file[download="desktop-to-web.dat"]');
+  await webLink.waitFor({timeout:40000});
+  const webDownload=webpage.waitForEvent('download');
+  await webLink.click();
+  assert.deepEqual(await readFile(await(await webDownload).path()),sample);
+
+  const reverse=Buffer.alloc(768*1024+7,0x39), savePath=path.join(output,'web-to-desktop.dat');
+  await webpage.locator('#files').setInputFiles({name:'web-to-desktop.dat',mimeType:'application/octet-stream',buffer:reverse});
+  const desktopLink=desktop.locator('.download-file[download="web-to-desktop.dat"]');
+  await desktopLink.waitFor({timeout:40000});
+  await app.evaluate(({session},filename)=>{
+    globalThis.testDownload=new Promise(resolve=>{
+      session.defaultSession.once('will-download',(_,download)=>{
+        download.setSavePath(filename);
+        download.once('done',(__,state)=>resolve(state));
+      });
+    });
+  },savePath);
+  await desktopLink.click();
+  assert.equal(await app.evaluate(()=>globalThis.testDownload),'completed');
+  assert.deepEqual(await readFile(savePath),reverse);
+
+  await desktop.locator('#text-draft').fill('客户端到网页');
+  await desktop.locator('#send-text').click();
+  await webpage.locator('.chat-remote').filter({hasText:'客户端到网页'}).waitFor();
+  await webpage.locator('#text-draft').fill('网页到客户端');
+  await webpage.locator('#send-text').click();
+  await desktop.locator('.chat-remote').filter({hasText:'网页到客户端'}).waitFor();
+  assert.deepEqual(errors,[]);
+  await desktop.locator('#leave-room').click();
+  console.log(`PASS ${process.platform}/${process.arch}: packaged app and production web exchanged files with exact bytes, saved both downloads and exchanged text`);
+} finally {
+  await browser?.close();
+  await app?.close();
+  if(path.basename(output).startsWith('warmdrop-qa-'))await rm(output,{recursive:true,maxRetries:8,retryDelay:500});
+}
