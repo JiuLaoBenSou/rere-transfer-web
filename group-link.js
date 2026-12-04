@@ -1,7 +1,7 @@
-import {deviceLabel} from './device-profile.js?v=endpoints1';
-import {t} from './i18n.js?v=endpoints1';
+import {deviceLabel} from './device-profile.js?v=streamhash1';
+import {t} from './i18n.js?v=streamhash1';
 // Codex / 2026-10-26. One signaling socket; independent direct links per peer.
-import { RoomLink } from './room-link.js?v=endpoints1';
+import { RoomLink } from './room-link.js?v=streamhash1';
 class PeerLink extends RoomLink {
   listen() {}
   request(action,method,data){return this.owner.request(action,method,{...data,to:this.target.peerId,fromEpoch:this.owner.epoch,toEpoch:this.target.epoch});}

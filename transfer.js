@@ -1,13 +1,14 @@
-import {t} from './i18n.js?v=endpoints1';
+import {t} from './i18n.js?v=streamhash1';
 // Codex / 2026-10-25. Protocol v2: bounded blocks, ACK, integrity, same-page resume.
-import { createHasher, sha256, hex } from './hash.js?v=endpoints1';
-import { randomId } from './id.js?v=endpoints1';
-import { ReceiverStore } from './receiver-store.js?v=endpoints1';
+import { createHasher, sha256, hex } from './hash.js?v=streamhash1';
+import { randomId } from './id.js?v=streamhash1';
+import { ReceiverStore } from './receiver-store.js?v=streamhash1';
 export { sha256 };
 export const MAX_TEXT = 20000, BLOCK = 256 * 1024;
 const LEGACY_DISK_LIMIT = 2 * 1024 ** 3;
 const CHUNK = 16 * 1024;
 const MAX_WINDOW = 4; // At most 1 MiB in flight; larger cold bursts regressed browser tests.
+const HASH = /^[a-f0-9]{64}$/;
 const noop = () => {};
 const interrupted = () => Object.assign(new Error(t('连接暂时中断，正在等待恢复…')), { code: 'LINK_INTERRUPTED' });
 export class TransferSession {
@@ -26,7 +27,7 @@ export class TransferSession {
   capabilities() {
     const diskQuota = this.store.mode === 'disk';
     return {version:2, mode:this.store.mode, maxFile:Math.min(this.store.maxFile, LEGACY_DISK_LIMIT),
-      maxInbox:Math.min(this.store.maxInbox, 2 * LEGACY_DISK_LIMIT), ...(diskQuota?{diskQuota}:{}), receiveWindow:MAX_WINDOW};
+      maxInbox:Math.min(this.store.maxInbox, 2 * LEGACY_DISK_LIMIT), ...(diskQuota?{diskQuota}:{}), receiveWindow:MAX_WINDOW, streamHash:true};
   }
   attachChannel(channel) {
     if (this.disposed) return;
@@ -34,7 +35,7 @@ export class TransferSession {
       this.rejectWaiters(null, interrupted());
       if (this.incoming) this.incoming.block = null;
     }
-    this.unbind?.(); const epoch = ++this.epoch; this.channel = channel;
+    this.unbind?.(); const epoch = ++this.epoch; this.channel = channel; this.remote = null;
     channel.binaryType = 'arraybuffer'; channel.bufferedAmountLowThreshold = 64 * 1024;
     let opened = false;
     const onOpen = async () => {
@@ -116,9 +117,9 @@ export class TransferSession {
       if (channel.bufferedAmount <= channel.bufferedAmountLowThreshold) low();
     });
   }
-  async sendFile(file) {
+  async sendFile(file, expectedHash) {
     if (!Number.isSafeInteger(file.size) || file.size < 0) throw new Error(t('接收文件大小异常。'));
-    return this.send({kind:'file',name:file.name.slice(0,255),size:file.size}, async (start,end)=>{
+    return this.send({kind:'file',name:file.name.slice(0,255),size:file.size,expectedHash}, async (start,end)=>{
       try { return await file.slice(start,end).arrayBuffer(); }
       catch(error) {
         if (['NotFoundError','NotReadableError'].includes(error.name)) throw new Error(t('无法读取原文件，请确认文件仍在原位置并重新选择。'));
@@ -137,34 +138,51 @@ export class TransferSession {
     this.outgoing = job;
     try {
       await this.ready; await this.waitConnected(job);
-      if (job.kind === 'file' && this.remote && !this.remote.diskQuota && job.size > this.remote.maxFile) throw new Error(t('对方浏览器当前仅支持较小文件，请查看接收上限。'));
-      this.hooks.onPrepareStart(); this.hooks.onSendStatus(t('正在准备校验…'));
-      const hash = createHasher();
-      for (let offset = 0; offset < job.size; offset += BLOCK) {
-        this.assertJob(job); const bytes = new Uint8Array(await read(offset, Math.min(offset + BLOCK, job.size)));
-        hash.update(bytes); this.hooks.onPrepareProgress(Math.min(offset + BLOCK, job.size), job.size);
+      if (job.kind === 'file' && !this.remote) {
+        // Hello normally arrives before the user selects a file. A queued file can race it.
+        await this.wait('hello', job.id, 500).catch(noop);
+        await this.waitConnected(job);
       }
-      job.hash = hex(hash.digest());
+      if (job.kind === 'file' && this.remote && !this.remote.diskQuota && job.size > this.remote.maxFile) throw new Error(t('对方浏览器当前仅支持较小文件，请查看接收上限。'));
+      if (job.kind === 'file' && this.remote?.streamHash) {
+        job.stream = { hasher: createHasher(), readOffset: 0, blocks: new Map() };
+      } else {
+        this.hooks.onPrepareStart(); this.hooks.onSendStatus(t('正在准备校验…'));
+        const hash = createHasher();
+        for (let offset = 0; offset < job.size; offset += BLOCK) {
+          this.assertJob(job); const bytes = new Uint8Array(await read(offset, Math.min(offset + BLOCK, job.size)));
+          hash.update(bytes); this.hooks.onPrepareProgress(Math.min(offset + BLOCK, job.size), job.size);
+        }
+        job.hash = hex(hash.digest());
+        if (job.expectedHash && job.hash !== job.expectedHash) throw new Error(t('文件校验不一致，内容未保存。'));
+      }
       let complete = false;
       while (!complete) {
         this.assertJob(job); await this.waitConnected(job);
         try {
           const acceptance = this.wait('accepted', job.id, this.confirmTimeout);
-          this.control({ type: 'offer', version: 2, id: job.id, kind: job.kind, name: job.name, size: job.size, hash: job.hash, resume: !!job.acceptedOnce });
+          this.control({ type: 'offer', version: 2, id: job.id, kind: job.kind, name: job.name, size: job.size,
+            ...(job.stream ? {streamHash:true, hash:job.expectedHash} : {hash:job.hash}), resume: !!job.acceptedOnce });
           this.hooks.onSendStatus(job.attempts ? t('连接已恢复，正在核对续接位置…') : t('等待对方接收…'));
           const accepted = await acceptance;
           if (!accepted.accept) throw new Error(accepted.reason || t('对方拒绝了接收。'));
           job.acceptedOnce = true;
           const offset = accepted.offset;
-          if (!Number.isSafeInteger(offset) || offset < job.offset || offset > job.size || (offset !== job.size && offset % BLOCK !== 0)) throw new Error(t('对方返回了无效续接位置。'));
+          if (!Number.isSafeInteger(offset) || offset < job.offset || offset > (job.stream?.readOffset ?? job.size) ||
+              (offset !== job.size && offset % BLOCK !== 0)) throw new Error(t('对方返回了无效续接位置。'));
+          if (job.stream) for (const start of job.stream.blocks.keys()) if (start < offset) job.stream.blocks.delete(start);
           if (job.attempts) this.hooks.onResumed({ id: job.id, offset });
           job.offset = offset; job.attempts++;
           this.hooks.onSendStart({ id: job.id, offset, size: job.size });
           if (accepted.complete) {
-            if (accepted.hash !== job.hash) throw new Error(t('接收回执校验不一致。'));
+            if (!job.hash || offset !== job.size || accepted.hash !== job.hash) throw new Error(t('接收回执校验不一致。'));
             complete = true; break;
           }
           await this.sendBlocks(job, read);
+          if (job.stream && !job.hash) {
+            job.hash = hex(job.stream.hasher.digest());
+            if (job.expectedHash && job.hash !== job.expectedHash) throw new Error(t('文件校验不一致，内容未保存。'));
+          }
           const receipt = this.wait('received', job.id, this.blockTimeout);
           this.control({ type: 'end', id: job.id, hash: job.hash }); this.hooks.onSendStatus(t('已发送，等待对方校验…'));
           const received = await receipt;
@@ -191,12 +209,28 @@ export class TransferSession {
     while (cursor < job.size || pending.length) {
       while (cursor < job.size && pending.length < allowed) {
         check();
-        const bytes = new Uint8Array(await read(cursor, Math.min(cursor + BLOCK, job.size)));
+        const stream = job.stream;
+        let block = stream?.blocks.get(cursor);
+        if (!block) {
+          if (stream && cursor !== stream.readOffset) throw new Error(t('对方返回了无效续接位置。'));
+          const limit = Math.min(cursor + BLOCK, job.size);
+          const bytes = new Uint8Array(await read(cursor, limit));
+          check();
+          if (bytes.length !== limit - cursor) throw new Error(t('无法读取原文件，请确认文件仍在原位置并重新选择。'));
+          block = { bytes, hash: sha256(bytes) };
+          if (stream) {
+            stream.hasher.update(bytes);
+            stream.readOffset = limit;
+            // Keep only unconfirmed blocks so retransmissions reuse the same bytes without hashing them twice.
+            stream.blocks.set(cursor, block);
+          }
+        }
         check();
+        const {bytes, hash} = block;
         const end = cursor + bytes.length;
         const ack = this.wait('ack@' + end, job.id, this.blockTimeout);
-        pending.push({ end, ack });
-        this.control({ type: 'block', id: job.id, offset: cursor, length: bytes.length, hash: sha256(bytes) });
+        pending.push({ start:cursor, end, ack });
+        this.control({ type: 'block', id: job.id, offset: cursor, length: bytes.length, hash });
         for (let offset = 0; offset < bytes.length; offset += CHUNK) {
           await this.drain(job); check();
           this.channel.send(bytes.slice(offset, offset + CHUNK).buffer);
@@ -206,6 +240,7 @@ export class TransferSession {
       const next = pending.shift();
       const ack = await next.ack; check();
       if (ack.offset !== next.end) throw new Error(t('分块确认位置不一致。'));
+      job.stream?.blocks.delete(next.start);
       job.offset = ack.offset; this.hooks.onSendProgress(job.offset, job.size);
       // Warm up each new/resumed transfer; avoid bursting into a cold receiver.
       allowed = Math.min(window, allowed + 1);
@@ -245,7 +280,8 @@ export class TransferSession {
   }
   validMeta(msg) {
     return msg.version === 2 && ['file', 'text'].includes(msg.kind) && typeof msg.name === 'string' && msg.name.length <= 255 &&
-      Number.isSafeInteger(msg.size) && msg.size >= 0 && (msg.kind !== 'text' || msg.size <= 65536) && /^[a-f0-9]{64}$/.test(msg.hash);
+      Number.isSafeInteger(msg.size) && msg.size >= 0 && (msg.kind !== 'text' || msg.size <= 65536) &&
+      (msg.streamHash === true ? msg.kind === 'file' && (msg.hash === undefined || HASH.test(msg.hash)) : HASH.test(msg.hash));
   }
   async receive(raw) {
     if (raw instanceof ArrayBuffer) {
@@ -258,8 +294,9 @@ export class TransferSession {
     if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return;
     if (msg.type === 'hello') {
       if (msg.version !== 2 || !Number.isSafeInteger(msg.maxFile) || msg.maxFile < 0) return;
-      this.remote = { mode: msg.mode === 'disk' ? 'disk' : 'memory', maxFile: msg.maxFile, diskQuota:msg.mode==='disk'&&msg.diskQuota===true,
+      this.remote = { mode: msg.mode === 'disk' ? 'disk' : 'memory', maxFile: msg.maxFile, diskQuota:msg.mode==='disk'&&msg.diskQuota===true, streamHash:msg.streamHash===true,
         receiveWindow: Number.isInteger(msg.receiveWindow) && msg.receiveWindow > 0 ? Math.min(MAX_WINDOW, msg.receiveWindow) : 1 };
+      if (this.outgoing) this.resolve('hello', {id:this.outgoing.id});
       this.hooks.onRemoteCapabilities(this.remote); return;
     }
     if (typeof msg.id !== 'string' || !/^[a-f0-9-]{36}$/.test(msg.id)) return;
@@ -283,10 +320,11 @@ export class TransferSession {
     if (msg.type === 'offer') {
       if (!this.validMeta(msg)) { this.tryControl({ type: 'accepted', id: msg.id, accept: false, reason: t('传输版本、大小或校验信息不受支持。') }); return; }
       const receipt = this.receipts.get(msg.id);
-      if (receipt && receipt.hash === msg.hash && receipt.size === msg.size) { this.tryControl({ type: 'accepted', id: msg.id, accept: true, complete: true, offset: receipt.size, hash: receipt.hash }); return; }
+      const streamHash = msg.streamHash === true;
+      if (receipt && receipt.streamHash === streamHash && receipt.offerHash === msg.hash && receipt.size === msg.size) { this.tryControl({ type: 'accepted', id: msg.id, accept: true, complete: true, offset: receipt.size, hash: receipt.hash }); return; }
       if (this.incoming?.id === msg.id) {
         const item = this.incoming;
-        if (item.hash !== msg.hash || item.size !== msg.size || item.kind !== msg.kind || item.name !== msg.name) throw new Error(t('续接文件身份不一致。'));
+        if (item.streamHash !== streamHash || item.hash !== msg.hash || item.size !== msg.size || item.kind !== msg.kind || item.name !== msg.name) throw new Error(t('续接文件身份不一致。'));
         item.block = null; this.armIncoming(item);
         if (item.accepted) {
           this.hooks.onReceiveStart({ id: item.id, offset: item.offset, size: item.size });
@@ -298,7 +336,7 @@ export class TransferSession {
         this.tryControl({ type: 'accepted', id: msg.id, accept: false, reason: t('对方接收区正忙或已达容量上限，请清空收件箱后重试。') }); return;
       }
       if (msg.resume) { this.tryControl({ type: 'accepted', id: msg.id, accept: false, reason: t('接收端已无本次内容，请重新发送。') }); return; }
-      const item = { ...msg, accepted: false, offset: 0, hasher: createHasher(), block: null };
+      const item = { ...msg, streamHash, accepted: false, offset: 0, hasher: createHasher(), block: null };
       this.incoming = item;
       item.timer = setTimeout(() => { if (this.incoming === item) { this.incoming = null; this.tryControl({ type: 'accepted', id: item.id, accept: false, reason: t('接收请求已超时。') }); this.hooks.onReceiveError(item.id, t('接收请求已超时。')); } }, this.confirmTimeout);
       this.hooks.onOffer(msg);
@@ -324,15 +362,16 @@ export class TransferSession {
       this.tryControl({ type: 'ack', id: item.id, offset: item.offset }); return;
     }
     if (msg.type === 'end') {
-      if (item.block || item.offset !== item.size || msg.hash !== item.hash) throw new Error(t('接收文件不完整。'));
+      if (item.block || item.offset !== item.size || !HASH.test(msg.hash)) throw new Error(t('接收文件不完整。'));
       const hash = hex(item.hasher.digest());
-      if (hash !== item.hash) throw new Error(t('文件校验不一致，内容未保存。'));
+      if (hash !== msg.hash || (item.hash && hash !== item.hash)) throw new Error(t('文件校验不一致，内容未保存。'));
       const blob = await item.sink.finish();
       const text = item.kind === 'text' ? new TextDecoder().decode(await blob.arrayBuffer()) : undefined;
       if (this.incoming !== item || this.disposed) return;
       if (text !== undefined && text.length > MAX_TEXT) throw new Error(t('文字超过接收上限。'));
       clearTimeout(item.timer);
-      this.receipts.set(item.id, { size: item.size, hash }); if (this.receipts.size > 20) this.receipts.delete(this.receipts.keys().next().value);
+      this.receipts.set(item.id, { size: item.size, hash, streamHash:item.streamHash, offerHash:item.hash });
+      if (this.receipts.size > 20) this.receipts.delete(this.receipts.keys().next().value);
       this.hooks.onReceived({ id: item.id, kind: item.kind, name: item.name, size: item.size, hash, text, blob: item.kind === 'file' ? blob : undefined, storageMode: item.sink.mode, release: item.sink.release });
       this.incoming = null; this.tryControl({ type: 'received', id: item.id, hash });
     }

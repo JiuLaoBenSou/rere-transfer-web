@@ -1,5 +1,5 @@
-import { apiURL } from './app-config.js?v=endpoints1';
-import { deviceKind } from './device-profile.js?v=endpoints1';
+import { apiURL } from './app-config.js?v=streamhash1';
+import { deviceKind } from './device-profile.js?v=streamhash1';
 
 const HIDE = 'rere-hide-nearby-v1';
 

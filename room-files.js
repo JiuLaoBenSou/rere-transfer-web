@@ -1,5 +1,5 @@
 // Room-only file catalog. Metadata travels over chat DataChannels; bytes use the existing verified file transport.
-import {randomId} from './id.js?v=endpoints1';
+import {randomId} from './id.js?v=streamhash1';
 const HASH=/^[a-f0-9]{64}$/,PEER=/^\d{6}$/,REQUEST=/^[a-f0-9-]{36}$/i;
 export class RoomFiles {
  constructor(selfId,hooks={}){this.selfId=selfId;this.hooks=hooks;this.peers=new Set();this.entries=new Map();this.local=new Map();this.pending=new Map();this.serving=new Set();this.disposed=false;}
@@ -25,7 +25,7 @@ export class RoomFiles {
   else if(p.type==='file-error'&&HASH.test(p.id)&&this.pending.get(p.id)?.peer===via&&this.pending.get(p.id)?.request===p.request)this.finish(p.id,p.reason==='busy'?'busy':'unavailable');
   else if(p.type==='file-request'&&HASH.test(p.id)&&REQUEST.test(p.request)){
    if(!this.local.has(p.id)||this.serving.has(via)){this.send(via,{type:'file-error',id:p.id,request:p.request,reason:this.local.has(p.id)?'busy':'unavailable'});return;}
-   this.serving.add(via);Promise.resolve().then(()=>this.hooks.serve(this.local.get(p.id),via)).catch(()=>this.send(via,{type:'file-error',id:p.id,request:p.request,reason:'busy'})).finally(()=>this.serving.delete(via));
+   this.serving.add(via);Promise.resolve().then(()=>this.hooks.serve(this.local.get(p.id),via,p.id)).catch(()=>this.send(via,{type:'file-error',id:p.id,request:p.request,reason:'busy'})).finally(()=>this.serving.delete(via));
   }
  }
  dispose(){this.disposed=true;for(const p of this.pending.values())clearTimeout(p.timer);this.pending.clear();this.local.clear();this.entries.clear();this.peers.clear();}

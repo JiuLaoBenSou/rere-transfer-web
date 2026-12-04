@@ -1,5 +1,5 @@
-import {t,getLanguage} from './i18n.js?v=endpoints1';
-import {supportedLanguages,languageEntryFile} from './locales.js?v=endpoints1';
+import {t,getLanguage} from './i18n.js?v=streamhash1';
+import {supportedLanguages,languageEntryFile} from './locales.js?v=streamhash1';
 // Codex / 2026-10-26. Project path and signaling service are independent.
 export const appBaseURL = () => new URL('./', globalThis.location.href);
 export const apiURL = path => new URL(path, globalThis.document?.documentElement?.dataset.apiOrigin || globalThis.location.origin).href;

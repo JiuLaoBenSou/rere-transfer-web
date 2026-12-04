@@ -1,4 +1,4 @@
-import {supportedLanguages,languageEntryFile} from './locales.js?v=endpoints1';
+import {supportedLanguages,languageEntryFile} from './locales.js?v=streamhash1';
 export const sitePages=['about','contact','privacy','how-to-use'];
 export function pageName(pathname){
  const name=pathname.split('/').pop();

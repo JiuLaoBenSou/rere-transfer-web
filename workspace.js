@@ -1,23 +1,23 @@
-import {UsageReporter} from './usage.js?v=endpoints1';
-import {drawQR} from './vendor/reference/qr.js?v=endpoints1';
-import {t,initPage,getLanguage} from './i18n.js?v=endpoints1';
+import {UsageReporter} from './usage.js?v=streamhash1';
+import {drawQR} from './vendor/reference/qr.js?v=streamhash1';
+import {t,initPage,getLanguage} from './i18n.js?v=streamhash1';
 // Codex / 2026-10-25. Local controller. File/text bytes use the DataChannel only.
-import { TransferSession } from './transfer.js?v=endpoints1';
-import { archiveBundle, bundleHint, isFinalCutBundle, MAX_PACKED_BYTES } from './final-cut-bundle.js?v=endpoints1';
-import { TransferRate, formatRate } from './transfer-rate.js?v=endpoints1';
-import { ReceiverStore } from './receiver-store.js?v=endpoints1';
-import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=endpoints1';
-import { GroupLink } from './group-link.js?v=endpoints1';
-import { RoomTransfers } from './room-transfers.js?v=endpoints1';
-import { createTransferMark } from './transfer-mark.js?v=endpoints1';
-import { apiURL, inviteURL, readInvite } from './app-config.js?v=endpoints1';
-import { deviceLabel, DeviceProfile } from './device-profile.js?v=endpoints1';
-import { RoomChat } from './room-chat.js?v=endpoints1';
-import { RoomFiles } from './room-files.js?v=endpoints1';
-import { randomId } from './id.js?v=endpoints1';
-import { imageType, imageAsPng, copyImage } from './image-preview.js?v=endpoints1';
-import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=endpoints1';
-import { NearbyClient } from './nearby.js?v=endpoints1';
+import { TransferSession } from './transfer.js?v=streamhash1';
+import { archiveBundle, bundleHint, isFinalCutBundle, MAX_PACKED_BYTES } from './final-cut-bundle.js?v=streamhash1';
+import { TransferRate, formatRate } from './transfer-rate.js?v=streamhash1';
+import { ReceiverStore } from './receiver-store.js?v=streamhash1';
+import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=streamhash1';
+import { GroupLink } from './group-link.js?v=streamhash1';
+import { RoomTransfers } from './room-transfers.js?v=streamhash1';
+import { createTransferMark } from './transfer-mark.js?v=streamhash1';
+import { apiURL, inviteURL, readInvite } from './app-config.js?v=streamhash1';
+import { deviceLabel, DeviceProfile } from './device-profile.js?v=streamhash1';
+import { RoomChat } from './room-chat.js?v=streamhash1';
+import { RoomFiles } from './room-files.js?v=streamhash1';
+import { randomId } from './id.js?v=streamhash1';
+import { imageType, imageAsPng, copyImage } from './image-preview.js?v=streamhash1';
+import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=streamhash1';
+import { NearbyClient } from './nearby.js?v=streamhash1';
 initPage();
 const $ = selector => document.querySelector(selector);
 // Internal tools are opt-in; ordinary invitations never carry this flag.
@@ -461,10 +461,10 @@ function renderRoomFiles() {
     return row;
   }));
 }
-async function serveRoomFile(file, peerId) {
+async function serveRoomFile(file, peerId, expectedHash) {
   if(state.busy||!file||!state.session?.connected.includes(peerId))throw Error('busy');
   const session=state.session;state.busy=true;controls();
-  try{await session.sendFile(file,[peerId]);}
+  try{await session.sendFile(file,[peerId],undefined,expectedHash);}
   finally{if(state.session===session){state.busy=false;controls();pumpChat();}}
 }
 const receivingHashes=new Map();
@@ -538,7 +538,7 @@ function releasePreviews() {
 }
 function onOffer(meta, receivingSession = state.session, peer) {
   if (meta.kind === 'text') return;
-  receivingHashes.set(meta.id,meta.hash);state.history?.receiving(meta.hash);
+  if (meta.hash) { receivingHashes.set(meta.id,meta.hash);state.history?.receiving(meta.hash); }
   const follow = keepConversationAtEnd();
   const session = receivingSession, item = newInboxItem(meta.id);
   item.append(textElement('div', peer?.label || t('对方'), 'chat-meta'), textElement('h3', meta.name), textElement('p', formatBytes(meta.size) + t(' · 正在自动接收…')));
@@ -601,7 +601,10 @@ function createSession(peer) {
       else { sendEntry = { meter: new TransferRate(offset), name: peer?.label || t('对方'), prepare: prepareSeconds, active: true }; sendRates.set(id, sendEntry); }
       renderRates();
     },
-    onSendFinished: () => { if (sendEntry) { sendEntry.active = false; sendEntry.meter.finish(); renderRates(); } },
+    onSendFinished: () => {
+      if (sendEntry) { sendEntry.active = false; sendEntry.meter.finish(); renderRates(); }
+      sendEntry = null; prepareSeconds = 0;
+    },
     onSendProgress: (bytes, total) => { sendEntry?.meter.update(bytes); $('#send-progress').hidden = false; $('#send-progress').value = total ? bytes / total * 100 : 100; sendStatus(t('正在发送 ') + formatBytes(bytes) + ' / ' + formatBytes(total)); transferMark.setProgress(total ? bytes / total : 1, 'send'); },
     onReceiveStart: ({ id, offset, size }) => { $('#language-select').disabled = true; const entry = receiveRates.get(id); if (entry) { entry.meter.rebase(offset); entry.bytes = offset; } else receiveRates.set(id, { meter: new TransferRate(offset), bytes: offset, total: size }); },
     onReceiveProgress: (id, bytes, total) => { const entry = receiveRates.get(id); if (entry) { entry.meter.update(bytes); entry.bytes = bytes; } transferMark.setProgress(total ? bytes / total : 1, 'receive'); },
@@ -666,7 +669,7 @@ async function enter(room) {
   $('#devices-panel').open = false;
   if (state.files.some(item => item.status === 'pending')) addToConversation($('#file-panel'));
   else selected([]);
-  state.history = room.group ? new RoomFiles(room.peerId,{send:(id,data)=>state.chat?.sendControl(id,data),serve:(file,id)=>{if(state.room!==room)throw Error('room-ended');return serveRoomFile(file,id);},onChange:renderRoomFiles}) : null;
+  state.history = room.group ? new RoomFiles(room.peerId,{send:(id,data)=>state.chat?.sendControl(id,data),serve:(file,id,hash)=>{if(state.room!==room)throw Error('room-ended');return serveRoomFile(file,id,hash);},onChange:renderRoomFiles}) : null;
   state.session = room.group ? new RoomTransfers((id, result) => { if(state.room===room){deviceResults.set(id, result); renderDevices();} },(file,receipt)=>{if(state.room===room&&receipt?.hash)state.history?.addLocal({id:receipt.hash,name:file.name,size:file.size,from:room.peerId,label:deviceLabel(state.room),at:Date.now()},file);}) : createSession();
   state.chat = room.group ? new RoomChat(room.peerId, {
     selfLabel:()=>deviceLabel(state.room),
