@@ -23,7 +23,10 @@ try {
     if(!health.ok||!(await health.json()).ok)throw Error('Production signaling unavailable');
     localStorage.setItem('rere-hide-nearby-v1','1');
   });
-  browser = await chromium.launch(process.env.RERE_CHROME_CHANNEL ? {channel:process.env.RERE_CHROME_CHANNEL,headless:true} : {headless:true});
+  browser = await chromium.launch({
+    channel:process.env.RERE_CHROME_CHANNEL || 'chromium',
+    headless:process.platform !== 'darwin',
+  });
   const context = await browser.newContext({locale:'zh-CN',acceptDownloads:true});
   await context.addInitScript(()=>localStorage.setItem('rere-hide-nearby-v1','1'));
   const webpage = await context.newPage();
@@ -39,7 +42,12 @@ try {
       if(new URL(request.url()).hostname==='api.rerechuan.com')network.push([name,request.method(),request.failure()?.errorText]);
     });
   }
-  await Promise.all([desktop.goto(testUrl),webpage.goto(testUrl)]);
+  await Promise.all([['desktop',desktop],['web',webpage]].map(async ([name,page])=>{
+    const response = await page.goto(testUrl,{waitUntil:'domcontentloaded'});
+    console.log('PAGE',name,response?.status(),await page.title());
+    assert.ok(response?.ok(),`${name} did not receive the published webpage`);
+    await page.locator('#language-select').waitFor({timeout:20000});
+  }));
   for(const [name,page] of [['desktop',desktop],['web',webpage]]){
     if(!await page.locator('#pair-dialog').isVisible())await page.locator('#show-pair-code').click();
     try { await page.locator('#my-pair-code').filter({hasText:/\d{3} \d{3}/}).waitFor({timeout:16000}); }
