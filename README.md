@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://rerechuan.com/?lang=zh-CN"><strong>打开热热传</strong></a> ·
   <a href="https://rerechuan.com/how-to-use.html">图文使用说明</a> ·
-  <a href="https://github.com/JiuLaoBenSou/rere-transfer-web/releases">桌面版下载</a> ·
+  <a href="docs/desktop.zh-CN.md">桌面版下载</a> ·
   <a href="https://github.com/JiuLaoBenSou/rere-transfer-web/issues/new/choose">反馈问题</a>
 </p>
 
