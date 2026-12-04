@@ -1,0 +1,24 @@
+name: 问题反馈或功能建议
+description: 反馈热热传的连接、传输、界面问题，或者提出功能建议。
+body:
+  - type: markdown
+    attributes:
+      value: 请遮住配对码、邀请链接、完整地址及私人文件内容。涉及隐私的问题请走官网联系页。
+  - type: dropdown
+    id: category
+    attributes:
+      label: 反馈类型
+      options:
+        - 连接问题
+        - 文件传输
+        - 界面与语言
+        - 功能建议
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 发生了什么
+      description: 请写明两端系统、浏览器或客户端版本、重现步骤及提示。功能建议可以描述你要完成的事。
+    validations:
+      required: true
