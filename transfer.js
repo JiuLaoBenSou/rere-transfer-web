@@ -1,8 +1,8 @@
-import {t} from './i18n.js?v=streamhash1';
+import {t} from './i18n.js?v=streamhash2';
 // Codex / 2026-10-25. Protocol v2: bounded blocks, ACK, integrity, same-page resume.
-import { createHasher, sha256, hex } from './hash.js?v=streamhash1';
-import { randomId } from './id.js?v=streamhash1';
-import { ReceiverStore } from './receiver-store.js?v=streamhash1';
+import { createHasher, sha256, hex } from './hash.js?v=streamhash2';
+import { randomId } from './id.js?v=streamhash2';
+import { ReceiverStore } from './receiver-store.js?v=streamhash2';
 export { sha256 };
 export const MAX_TEXT = 20000, BLOCK = 256 * 1024;
 const LEGACY_DISK_LIMIT = 2 * 1024 ** 3;

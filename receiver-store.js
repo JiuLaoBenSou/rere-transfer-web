@@ -1,9 +1,10 @@
-import {t} from './i18n.js?v=streamhash1';
+import {t} from './i18n.js?v=streamhash2';
 // Codex / 2026-10-25. Ephemeral receiver storage. No server file payloads.
-import { randomId } from './id.js?v=streamhash1';
+import { randomId } from './id.js?v=streamhash2';
 export const MEMORY_FILE = 32 * 1024 * 1024;
 export const MEMORY_INBOX = 64 * 1024 * 1024;
 const ROOT = 'rere-transfer-temp-v2';
+const CHROMIUM_STATIC_HEADROOM = 10 * 1024 ** 3;
 export class ReceiverStore {
   constructor({ memoryOnly = false, navigator: nav = globalThis.navigator } = {}) {
     this.nav = nav; this.mode = 'memory'; this.entries = new Map(); this.retained = 0; this.diskReserved = 0; this.disposed = false;
@@ -50,8 +51,12 @@ export class ReceiverStore {
     if (disk) {
       let estimate;
       try { estimate = await this.nav.storage.estimate?.(); } catch {}
-      if (Number.isFinite(estimate?.quota) && Number.isFinite(estimate?.usage) &&
-          estimate.quota - estimate.usage - this.diskReserved < meta.size + 1024 * 1024) throw new Error(t('此设备临时存储空间不足，请先清理空间。'));
+      const headroom = estimate?.quota - estimate?.usage;
+      // Chromium can report usage + 10 GiB for privacy even when actual disk capacity differs.
+      const staticEstimate = headroom === CHROMIUM_STATIC_HEADROOM &&
+        this.nav.userAgentData?.brands?.some(({brand}) => brand === 'Chromium');
+      if (Number.isFinite(headroom) && !staticEstimate &&
+          headroom - this.diskReserved < meta.size + 1024 * 1024) throw new Error(t('此设备临时存储空间不足，请先清理空间。'));
       try { fileHandle = await this.directory.getFileHandle(name, { create: true }); writer = await fileHandle.createWritable(); }
       catch { await this.directory.removeEntry(name).catch(() => {}); throw new Error(t('无法创建临时接收文件，请检查浏览器存储空间。')); }
       this.diskReserved += meta.size;
