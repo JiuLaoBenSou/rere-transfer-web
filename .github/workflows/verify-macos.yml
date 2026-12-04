@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           input="WarmDrop-${VERSION}-macos-${ARCH}-unsigned.zip"
-          gh release download "desktop-v${VERSION}-macos-build" --pattern "$input" --dir "$RUNNER_TEMP" --repo "$GITHUB_REPOSITORY"
+          gh release download "desktop-v${VERSION}-macos-stage" --pattern "$input" --dir "$RUNNER_TEMP" --repo "$GITHUB_REPOSITORY"
           mkdir "$RUNNER_TEMP/work"
           ditto -x -k "$RUNNER_TEMP/$input" "$RUNNER_TEMP/work"
           bundle="$RUNNER_TEMP/work/WarmDrop.app"

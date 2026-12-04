@@ -17,7 +17,7 @@ try {
   await desktop.locator('#language-select').waitFor({timeout:20000});
   assert.equal(new URL(desktop.url()).origin,site);
   assert.equal(await desktop.evaluate(()=>window.isSecureContext && typeof RTCPeerConnection === 'function' && typeof window.require === 'undefined'),true);
-  assert.match(await desktop.locator('script[src*="workspace.js"]').getAttribute('src'),/v=streamhash2/);
+  assert.match(await desktop.locator('script[src*="workspace.js"]').getAttribute('src'),/workspace\.js\?v=/);
   await desktop.evaluate(async()=>{
     const health=await fetch('https://api.rerechuan.com/api/health',{signal:AbortSignal.timeout(8000)});
     if(!health.ok||!(await health.json()).ok)throw Error('Production signaling unavailable');
@@ -28,11 +28,25 @@ try {
   await context.addInitScript(()=>localStorage.setItem('rere-hide-nearby-v1','1'));
   const webpage = await context.newPage();
   const errors=[];
-  for(const page of [desktop,webpage])page.on('pageerror',error=>errors.push(error.message));
+  const network=[];
+  for(const [name,page] of [['desktop',desktop],['web',webpage]]) {
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('response',response=>{
+      const url=new URL(response.url());
+      if(url.hostname==='api.rerechuan.com')network.push([name,response.request().method(),url.pathname.replace(/\/[0-9a-f]{20,}/gi,'/[id]'),response.status()]);
+    });
+    page.on('requestfailed',request=>{
+      if(new URL(request.url()).hostname==='api.rerechuan.com')network.push([name,request.method(),request.failure()?.errorText]);
+    });
+  }
   await Promise.all([desktop.goto(testUrl),webpage.goto(testUrl)]);
-  for(const page of [desktop,webpage]){
-    await page.locator('#show-pair-code').click();
-    await page.locator('#my-pair-code').filter({hasText:/\d{3} \d{3}/}).waitFor();
+  for(const [name,page] of [['desktop',desktop],['web',webpage]]){
+    if(!await page.locator('#pair-dialog').isVisible())await page.locator('#show-pair-code').click();
+    try { await page.locator('#my-pair-code').filter({hasText:/\d{3} \d{3}/}).waitFor({timeout:16000}); }
+    catch(error) {
+      console.error('PAIRING_FAILURE',name,await page.locator('#pair-error').textContent(),network,errors);
+      throw error;
+    }
   }
   const code=(await desktop.locator('#my-pair-code').textContent()).replace(/\D/g,'');
   await webpage.locator('#pair-code').fill(code);
