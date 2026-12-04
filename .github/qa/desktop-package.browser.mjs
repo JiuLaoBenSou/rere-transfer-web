@@ -10,9 +10,12 @@ const executablePath = path.resolve(process.argv[2]);
 const output = await mkdtemp(path.join(process.env.RERE_QA_ROOT || os.tmpdir(),'warmdrop-qa-'));
 const site = 'https://rerechuan.com';
 const testUrl = site + '/?lang=zh-CN&theme=ember&stats=test';
+// The macOS runners put both peers on the same machine. Exercise their loopback path explicitly.
+const rtcTestArgs = process.env.RERE_QA_LOOPBACK === '1'
+  ? ['--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'] : [];
 let app, browser;
 try {
-  app = await _electron.launch({executablePath,args:[`--user-data-dir=${path.join(output,'profile')}`],timeout:40000});
+  app = await _electron.launch({executablePath,args:[`--user-data-dir=${path.join(output,'profile')}`,...rtcTestArgs],timeout:40000});
   const desktop = await app.firstWindow({timeout:40000});
   await desktop.locator('#language-select').waitFor({timeout:20000});
   assert.equal(new URL(desktop.url()).origin,site);
@@ -26,6 +29,7 @@ try {
   browser = await chromium.launch({
     channel:process.env.RERE_CHROME_CHANNEL || 'chromium',
     headless:process.platform !== 'darwin',
+    args:rtcTestArgs,
   });
   const context = await browser.newContext({locale:'zh-CN',acceptDownloads:true});
   await context.addInitScript(()=>localStorage.setItem('rere-hide-nearby-v1','1'));
@@ -33,6 +37,13 @@ try {
   const errors=[];
   const network=[];
   for(const [name,page] of [['desktop',desktop],['web',webpage]]) {
+    await page.addInitScript(()=>{
+      const Peer=RTCPeerConnection;
+      window.qaPeers=[];
+      window.RTCPeerConnection=class extends Peer {
+        constructor(...args) { super(...args); window.qaPeers.push(this); }
+      };
+    });
     page.on('pageerror',error=>errors.push(error.message));
     page.on('response',response=>{
       const url=new URL(response.url());
@@ -59,7 +70,24 @@ try {
   const code=(await desktop.locator('#my-pair-code').textContent()).replace(/\D/g,'');
   await webpage.locator('#pair-code').fill(code);
   await webpage.locator('#pair-form button').click();
-  await Promise.all([desktop,webpage].map(page=>page.locator('#connection-label.connected').waitFor({timeout:45000})));
+  try {
+    await Promise.all([desktop,webpage].map(page=>page.locator('#connection-label.connected').waitFor({timeout:35000})));
+  } catch(error) {
+    for (const [name,page] of [['desktop',desktop],['web',webpage]]) {
+      const state=await page.evaluate(async()=>{
+        const label=document.querySelector('#connection-label').textContent;
+        const peers=await Promise.all(window.qaPeers.map(async peer=>{
+          const stats=await peer.getStats();
+          const candidates=[...stats.values()].filter(entry=>entry.type==='local-candidate'||entry.type==='remote-candidate')
+            .map(entry=>[entry.type,entry.candidateType,entry.protocol,/^(127\.|::1$)/.test(entry.address||'')?'loopback':'other']);
+          return {state:peer.iceConnectionState,signal:peer.signalingState,candidates};
+        }));
+        return {label,peers};
+      });
+      console.error('ICE',name,JSON.stringify(state));
+    }
+    throw error;
+  }
   const sample=Buffer.alloc(1024*1024+19,0x8b);
   await desktop.locator('#files').setInputFiles({name:'desktop-to-web.dat',mimeType:'application/octet-stream',buffer:sample});
   const webLink=webpage.locator('.download-file[download="desktop-to-web.dat"]');

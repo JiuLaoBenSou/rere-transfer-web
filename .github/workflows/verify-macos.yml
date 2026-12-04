@@ -26,6 +26,7 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
       ARCH: ${{ matrix.arch }}
+      RERE_QA_LOOPBACK: '1'
     steps:
       - uses: actions/checkout@v5
         with:
