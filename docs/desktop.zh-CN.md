@@ -8,11 +8,11 @@
 
 | 系统 | 下载 | 打开方式 |
 | --- | --- | --- |
-| Windows 10/11 x64 | [Windows 安装程序](https://github.com/JiuLaoBenSou/rere-transfer-web/releases/download/desktop-v0.8.2-windows/WarmDrop-0.8.2-windows-x64-setup.exe) | 双击安装，在开始菜单或桌面打开 **WarmDrop**。可在系统「已安装的应用」中卸载。 |
+| Windows 10/11 x64 | [Windows 安装程序](https://github.com/JiuLaoBenSou/rere-transfer-web/releases/download/desktop-v0.8.3-windows/WarmDrop-0.8.3-windows-x64-setup.exe) | 双击安装，在开始菜单或桌面打开 **WarmDrop**。可在系统「已安装的应用」中卸载。 |
 | macOS 13 或更新，Apple 芯片 | [Apple 芯片版](https://github.com/JiuLaoBenSou/rere-transfer-web/releases/download/desktop-v0.8.1/WarmDrop-0.8.1-macos-arm64.zip) | 在 Finder 解压，打开 `WarmDrop.app`，也可以拖到「应用程序」。 |
 | macOS 13 或更新，Intel 芯片 | [Intel 版](https://github.com/JiuLaoBenSou/rere-transfer-web/releases/download/desktop-v0.8.1/WarmDrop-0.8.1-macos-x64.zip) | 在 Finder 解压，打开 `WarmDrop.app`，也可以拖到「应用程序」。 |
 
-Mac 的芯片类型可在 →「关于本机」里查看。[Windows 发布页和校验值](https://github.com/JiuLaoBenSou/rere-transfer-web/releases/tag/desktop-v0.8.2-windows) · [macOS 发布页和校验值](https://github.com/JiuLaoBenSou/rere-transfer-web/releases/tag/desktop-v0.8.1)
+Mac 的芯片类型可在 →「关于本机」里查看。[Windows 发布页和校验值](https://github.com/JiuLaoBenSou/rere-transfer-web/releases/tag/desktop-v0.8.3-windows) · [macOS 发布页和校验值](https://github.com/JiuLaoBenSou/rere-transfer-web/releases/tag/desktop-v0.8.1)
 
 当前为桌面预览版。Windows 包尚未取得发布者代码签名，macOS 包使用本地签名，尚未取得 Apple 公证。下载后首次打开时，系统可能会显示安全提示。请先核对 GitHub 发布页和校验值。 [Apple 的应用安全提示说明](https://support.apple.com/102445)
 
