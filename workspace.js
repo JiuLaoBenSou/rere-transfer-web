@@ -17,7 +17,7 @@ import { RoomFiles } from './room-files.js?v=streamhash2';
 import { randomId } from './id.js?v=streamhash2';
 import { imageType, imageAsPng, copyImage } from './image-preview.js?v=streamhash2';
 import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=streamhash2';
-import { NearbyClient } from './nearby.js?v=streamhash2';
+import { NearbyClient } from './nearby.js?v=nearbyfast1';
 initPage();
 const $ = selector => document.querySelector(selector);
 // Internal tools are opt-in; ordinary invitations never carry this flag.
@@ -199,6 +199,7 @@ function schedulePairFallback(room = null) {
   clearTimeout(pairFallbackTimer);
   pairFallbackTimer = setTimeout(async () => {
     if (room !== state.room || state.connected || document.hidden || state.roomBusy) return;
+    if (!room && document.body.classList.contains('windows-app') && (nearby.error || !navigator.onLine)) return;
     if (room) {
       try { await api(roomPath(room), {method:'DELETE'}); }
       catch (failure) { error(failure.message); return; }
@@ -235,8 +236,8 @@ function renderNearby() {
       discoveryOperation(()=>roomAction(async ()=>{
         if (ready) {
           const room = await (await api('/api/groups/'+invite.roomId+'/join',{method:'POST',data:profile.joinData(invite.roomId),auth:false})).json();
-          await nearby.request('consume',{scope:'nearby',requestId:invite.requestId}).catch(()=>{});
           await enter(room);
+          void nearby.request('consume',{scope:'nearby',requestId:invite.requestId},{keepalive:true}).catch(()=>{});
         } else {
           const {room} = await nearby.request('approve',{...profile.joinData(),scope:'nearby',requestId:invite.requestId,usageMode:testUsage?'test':'production'});
           await enter(room);
@@ -256,7 +257,9 @@ function renderNearby() {
       }
     }
   }
-  const status = nearby.hidden || state.room ? '' : t('正在查找同一网络上的设备…');
+  const status = nearby.hidden || state.room ? ''
+    : nearby.error && document.body.classList.contains('windows-app') ? t('连接服务暂时不可用，请重试。')
+    : t('正在查找同一网络上的设备…');
   const view = JSON.stringify([peers,nearby.hidden,status,getLanguage()]);
   if (view === nearbyView) return;
   nearbyView = view;
@@ -666,7 +669,7 @@ async function enter(room) {
   $('#chat-log').replaceChildren(); updateConversation();
   fileVisibility.disconnect(); fileNotice.hidden = true; $('#room-files').open = false;
   $('#clear-inbox').hidden = !$('#previous-files').childElementCount;
-  $('#devices-panel').open = false;
+  $('#devices-panel').open = document.body.classList.contains('windows-app');
   if (state.files.some(item => item.status === 'pending')) addToConversation($('#file-panel'));
   else selected([]);
   state.history = room.group ? new RoomFiles(room.peerId,{send:(id,data)=>state.chat?.sendControl(id,data),serve:(file,id,hash)=>{if(state.room!==room)throw Error('room-ended');return serveRoomFile(file,id,hash);},onChange:renderRoomFiles}) : null;
