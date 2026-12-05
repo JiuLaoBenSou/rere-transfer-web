@@ -2,7 +2,7 @@
   <img src="assets/warmdrop.svg" width="66" height="66" alt="">
 </p>
 <h1 align="center">热热传 · WarmDrop</h1>
-<p align="center">电脑和手机连同一个网络，打开网页就能互传文件。</p>
+<p align="center">电脑和手机连接同一个局域网，发现附近设备，直接传文件。</p>
 <p align="center">
   <a href="https://rerechuan.com/?lang=zh-CN"><img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%BF%E7%94%A8-C17737?style=flat-square" alt="在线使用"></a>
   <img src="https://img.shields.io/badge/%E5%B1%80%E5%9F%9F%E7%BD%91%E7%9B%B4%E4%BC%A0-4F6E55?style=flat-square" alt="局域网直传">
@@ -10,9 +10,9 @@
   <img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-5C5651?style=flat-square" alt="简体中文文档">
 </p>
 <p align="center">
-  <a href="https://rerechuan.com/?lang=zh-CN"><strong>打开热热传</strong></a> ·
+  <a href="https://rerechuan.com/?lang=zh-CN">打开网页版</a> ·
   <a href="https://rerechuan.com/how-to-use.html">图文使用说明</a> ·
-  <a href="docs/desktop.zh-CN.md">桌面版下载</a> ·
+  <a href="docs/desktop.zh-CN.md"><strong>桌面版下载</strong></a> ·
   <a href="https://github.com/JiuLaoBenSou/rere-transfer-web/issues/new/choose">反馈问题</a>
 </p>
 
@@ -35,7 +35,7 @@
 
 ## 文件走哪里
 
-联网用于打开网页、匹配设备和交换连接信息。建立直连后，文件通过 WebRTC 在设备之间传送。详细的数据处理和保留时间见[隐私政策](https://rerechuan.com/privacy.html)。
+联网用于匹配设备和交换连接信息。浏览器也需要联网加载界面。建立直连后，文件在设备之间传送。详细的数据处理和保留时间见[隐私政策](https://rerechuan.com/privacy.html)。
 
 网页版提供简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch 和 Português，可在页面右上角切换。此处的仓库说明以简体中文为主。
 
