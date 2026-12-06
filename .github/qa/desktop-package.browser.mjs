@@ -10,29 +10,33 @@ const executablePath = path.resolve(process.argv[2]);
 const output = await mkdtemp(path.join(process.env.RERE_QA_ROOT || os.tmpdir(),'warmdrop-qa-'));
 const site = 'https://rerechuan.com';
 const testUrl = site + '/?lang=zh-CN&theme=ember&stats=test';
+const localDesktop = process.env.RERE_QA_LOCAL_DESKTOP === '1' || process.env.RERE_QA_WINDOWS_DESKTOP === '1';
+const autoDiscover = process.env.RERE_QA_AUTO_DISCOVER === '1';
 // The macOS runners put both peers on the same machine. Exercise their loopback path explicitly.
 const rtcTestArgs = process.env.RERE_QA_LOOPBACK === '1'
   ? ['--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'] : [];
 let app, browser;
 try {
-  app = await _electron.launch({executablePath,args:[`--user-data-dir=${path.join(output,'profile')}`,...rtcTestArgs],timeout:40000});
+  app = await _electron.launch({executablePath,args:[`--user-data-dir=${path.join(output,'profile')}`,'--warmdrop-language=zh-CN','--warmdrop-test-usage',...rtcTestArgs],timeout:40000});
   const desktop = await app.firstWindow({timeout:40000});
-  await desktop.locator('#language-select').waitFor({timeout:20000});
-  assert.equal(new URL(desktop.url()).origin,site);
+  await desktop.locator('#language-select option').first().waitFor({state:'attached',timeout:20000});
+  await desktop.waitForLoadState('load');
+  const desktopUrl = localDesktop ? 'warmdrop://desktop/desktop.html?lang=zh-CN&stats=test' : testUrl;
+  assert.equal(await desktop.evaluate(()=>location.origin),localDesktop ? 'warmdrop://desktop' : site);
   assert.equal(await desktop.evaluate(()=>window.isSecureContext && typeof RTCPeerConnection === 'function' && typeof window.require === 'undefined'),true);
-  assert.match(await desktop.locator('script[src*="workspace.js"]').getAttribute('src'),/workspace\.js\?v=/);
-  await desktop.evaluate(async()=>{
+  assert.equal(await desktop.locator(localDesktop ? 'script[src="./desktop.js"]' : 'script[src*="workspace.js"]').count(),1);
+  await desktop.evaluate(async hidden=>{
     const health=await fetch('https://api.rerechuan.com/api/health',{signal:AbortSignal.timeout(8000)});
     if(!health.ok||!(await health.json()).ok)throw Error('Production signaling unavailable');
-    localStorage.setItem('rere-hide-nearby-v1','1');
-  });
+    if(hidden)localStorage.setItem('rere-hide-nearby-v1','1');
+  },!autoDiscover);
   browser = await chromium.launch({
     channel:process.env.RERE_CHROME_CHANNEL || 'chromium',
     headless:process.platform !== 'darwin',
     args:rtcTestArgs,
   });
   const context = await browser.newContext({locale:'zh-CN',acceptDownloads:true});
-  await context.addInitScript(()=>localStorage.setItem('rere-hide-nearby-v1','1'));
+  if(!autoDiscover)await context.addInitScript(()=>localStorage.setItem('rere-hide-nearby-v1','1'));
   const webpage = await context.newPage();
   const errors=[];
   const network=[];
@@ -54,22 +58,44 @@ try {
     });
   }
   await Promise.all([['desktop',desktop],['web',webpage]].map(async ([name,page])=>{
-    const response = await page.goto(testUrl,{waitUntil:'domcontentloaded'});
+    const response = await page.goto(name==='desktop' ? desktopUrl : testUrl,{waitUntil:'domcontentloaded'});
     console.log('PAGE',name,response?.status(),await page.title());
     assert.ok(response?.ok(),`${name} did not receive the published webpage`);
-    await page.locator('#language-select').waitFor({timeout:20000});
+    await page.locator('#language-select option').first().waitFor({state:'attached',timeout:20000});
   }));
-  for(const [name,page] of [['desktop',desktop],['web',webpage]]){
-    if(!await page.locator('#pair-dialog').isVisible())await page.locator('#show-pair-code').click();
-    try { await page.locator('#my-pair-code').filter({hasText:/\d{3} \d{3}/}).waitFor({timeout:16000}); }
-    catch(error) {
-      console.error('PAIRING_FAILURE',name,await page.locator('#pair-error').textContent(),network,errors);
-      throw error;
+  if (localDesktop) {
+    const version = await app.evaluate(({app})=>app.getVersion());
+    if (process.env.VERSION) assert.equal(version,process.env.VERSION);
+    await desktop.locator('#desktop-version').filter({hasText:`v${version}`}).waitFor();
+    assert.equal(await desktop.evaluate(()=>window.warmdropDesktop.platform),process.platform);
+    await desktop.locator('#show-app-menu').click();
+    const menu = desktop.locator('#app-menu[open]');
+    await menu.waitFor();
+    assert.equal(await menu.locator('nav a').count(),4);
+    assert.match(await menu.locator('#tray-action').innerText(),process.platform === 'darwin' ? /程序坞/ : /系统托盘/);
+    await menu.locator('.desktop-dialog-close').click();
+    if (!autoDiscover) {
+      await desktop.locator('#show-qr').click();
+      const qr = desktop.locator('#qr-dialog[open]');
+      await qr.waitFor();
+      assert.equal(await qr.getAttribute('data-link'),site+'/');
+      assert.match(await qr.locator('#qr-image').getAttribute('src'),/^data:image\/png;base64,/);
+      await qr.locator('.desktop-dialog-close').click();
     }
   }
-  const code=(await desktop.locator('#my-pair-code').textContent()).replace(/\D/g,'');
-  await webpage.locator('#pair-code').fill(code);
-  await webpage.locator('#pair-form button').click();
+  if (!autoDiscover) {
+    for(const [name,page] of [['desktop',desktop],['web',webpage]]){
+      if(!await page.locator('#pair-dialog').evaluate(dialog=>dialog.open))await page.locator('#show-pair-code').click();
+      try { await page.locator('#my-pair-code').filter({hasText:/\d{3} \d{3}/}).waitFor({timeout:16000}); }
+      catch(error) {
+        console.error('PAIRING_FAILURE',name,await page.locator('#pair-dialog').evaluate(dialog=>({open:dialog.open,status:dialog.querySelector('#pair-error').textContent})),network,errors);
+        throw error;
+      }
+    }
+    const code=(await desktop.locator('#my-pair-code').textContent()).replace(/\D/g,'');
+    await webpage.locator('#pair-code').fill(code);
+    await webpage.locator('#pair-form button').click();
+  }
   try {
     await Promise.all([desktop,webpage].map(page=>page.locator('#connection-label.connected').waitFor({timeout:35000})));
   } catch(error) {
@@ -87,6 +113,20 @@ try {
       console.error('ICE',name,JSON.stringify(state));
     }
     throw error;
+  }
+  if(localDesktop){
+    const invite = new URL(await desktop.locator('#invite-link').inputValue());
+    assert.equal(invite.origin,site);
+    assert.match(invite.searchParams.get('group'),/^[A-Za-z0-9_-]{32}$/);
+    await desktop.locator('#device-list input[type="checkbox"]').first().waitFor();
+    if(autoDiscover)assert.equal(await desktop.locator('#pair-dialog').isVisible(),false);
+    await desktop.locator('#show-qr').click();
+    const qr = desktop.locator('#qr-dialog[open]');
+    await qr.waitFor();
+    assert.equal(await qr.getAttribute('data-link'),invite.href);
+    assert.equal(await qr.locator('[data-desktop-copy="phoneJoin"]').isVisible(),true);
+    await qr.locator('.desktop-dialog-close').click();
+    console.log(`PASS ${process.platform}/${process.arch}: local app, version, menu and phone QR`);
   }
   const sample=Buffer.alloc(1024*1024+19,0x8b);
   await desktop.locator('#files').setInputFiles({name:'desktop-to-web.dat',mimeType:'application/octet-stream',buffer:sample});
@@ -112,15 +152,16 @@ try {
   assert.equal(await app.evaluate(()=>globalThis.testDownload),'completed');
   assert.deepEqual(await readFile(savePath),reverse);
 
-  await desktop.locator('#text-draft').fill('客户端到网页');
+  await desktop.locator('#text-draft').fill('样片已发送。');
   await desktop.locator('#send-text').click();
-  await webpage.locator('.chat-remote').filter({hasText:'客户端到网页'}).waitFor();
-  await webpage.locator('#text-draft').fill('网页到客户端');
+  await webpage.locator('.chat-remote').filter({hasText:'样片已发送。'}).waitFor();
+  await webpage.locator('#text-draft').fill('收到，可以使用。');
   await webpage.locator('#send-text').click();
-  await desktop.locator('.chat-remote').filter({hasText:'网页到客户端'}).waitFor();
+  await desktop.locator('.chat-remote').filter({hasText:'收到，可以使用。'}).waitFor();
   assert.deepEqual(errors,[]);
+  if(process.env.RERE_QA_DESKTOP_SCREENSHOT)await desktop.screenshot({path:process.env.RERE_QA_DESKTOP_SCREENSHOT});
   await desktop.locator('#leave-room').click();
-  console.log(`PASS ${process.platform}/${process.arch}: packaged app and production web exchanged files with exact bytes, saved both downloads and exchanged text`);
+  console.log(`PASS ${process.platform}/${process.arch} (${autoDiscover ? 'automatic discovery' : 'pairing code'}): packaged app and production web exchanged files with exact bytes, saved both downloads and exchanged text`);
 } finally {
   await browser?.close();
   await app?.close();

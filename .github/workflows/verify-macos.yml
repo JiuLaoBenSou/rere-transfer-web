@@ -27,6 +27,7 @@ jobs:
       VERSION: ${{ inputs.version }}
       ARCH: ${{ matrix.arch }}
       RERE_QA_LOOPBACK: '1'
+      RERE_QA_LOCAL_DESKTOP: '1'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -48,7 +49,10 @@ jobs:
           bundle="$RUNNER_TEMP/work/WarmDrop.app"
           codesign --force --deep --sign - "$bundle"
           codesign --verify --deep --strict "$bundle"
-          file "$bundle/Contents/MacOS/Electron"
+          binary="$bundle/Contents/MacOS/Electron"
+          expected_arch="${ARCH/x64/x86_64}"
+          [[ "$(lipo -archs "$binary")" == "$expected_arch" ]]
+          file "$binary"
       - name: Test packaged client and public web in both directions
         shell: bash
         run: |
