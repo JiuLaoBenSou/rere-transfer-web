@@ -1,5 +1,33 @@
 [
   {
+    "published_at": "2026-12-08T16:45:18Z",
+    "tag_name": "desktop-v0.8.8",
+    "draft": false,
+    "assets": [
+      {
+        "name": "WarmDrop-0.8.8-macos-arm64.zip",
+        "browser_download_url": "https://github.com/JiuLaoBenSou/rere-transfer-web/releases/download/desktop-v0.8.8/WarmDrop-0.8.8-macos-arm64.zip",
+        "state": "uploaded",
+        "size": 120310545,
+        "digest": "sha256:3f3cacc3cbfee98c0911b0ceb8fb8121292c11579fd70be645ae76702f9afd3a"
+      },
+      {
+        "name": "WarmDrop-0.8.8-macos-x64.zip",
+        "browser_download_url": "https://github.com/JiuLaoBenSou/rere-transfer-web/releases/download/desktop-v0.8.8/WarmDrop-0.8.8-macos-x64.zip",
+        "state": "uploaded",
+        "size": 126418543,
+        "digest": "sha256:cff0eb95b113c94ec90bd814dca70d67464a34e5d8d2995392fbcdea7f591cb5"
+      },
+      {
+        "name": "WarmDrop-0.8.8-windows-x64-setup.exe",
+        "browser_download_url": "https://github.com/JiuLaoBenSou/rere-transfer-web/releases/download/desktop-v0.8.8/WarmDrop-0.8.8-windows-x64-setup.exe",
+        "state": "uploaded",
+        "size": 121802565,
+        "digest": "sha256:9eb016dbec873fe21007270deea568e0186989b26a9ae02ba36d65860f59bf26"
+      }
+    ]
+  },
+  {
     "draft": false,
     "published_at": "2026-12-08T06:39:04Z",
     "assets": [
