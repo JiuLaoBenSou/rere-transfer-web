@@ -140,6 +140,29 @@ try {
   await webpage.locator('#files').setInputFiles({name:'web-to-desktop.dat',mimeType:'application/octet-stream',buffer:reverse});
   const desktopLink=desktop.locator('.download-file[download="web-to-desktop.dat"]');
   await desktopLink.waitFor({timeout:40000});
+  if(localDesktop){
+    // Check the handoff up to the OS drag API. The runner has no interactive Finder/Explorer target.
+    await app.evaluate(({BrowserWindow})=>{
+      BrowserWindow.getAllWindows()[0].webContents.startDrag = ({file,icon}) => { globalThis.qaDrag = {file, icon:!icon.isEmpty()}; };
+    });
+    const title = desktop.locator('.received-file-main h3').filter({hasText:'web-to-desktop.dat'});
+    await title.scrollIntoViewIfNeeded();
+    const rect = await title.boundingBox();
+    await desktop.mouse.move(rect.x+12,rect.y+8);
+    await desktop.mouse.down();
+    try {
+      await desktop.mouse.move(rect.x+34,rect.y+12,{steps:4});
+      let drag;
+      for(let attempt=0;attempt<40&&!drag;attempt++) {
+        drag = await app.evaluate(()=>globalThis.qaDrag);
+        if(!drag)await new Promise(resolve=>setTimeout(resolve,125));
+      }
+      assert.equal(drag?.icon,true,'Desktop did not start a native file drag');
+      assert.equal(path.basename(drag.file),'web-to-desktop.dat');
+      assert.deepEqual(await readFile(drag.file),reverse);
+    } finally { await desktop.mouse.up(); }
+    console.log(`PASS ${process.platform}/${process.arch}: native drag path and original bytes`);
+  }
   await app.evaluate(({session},filename)=>{
     globalThis.testDownload=new Promise(resolve=>{
       session.defaultSession.once('will-download',(_,download)=>{
