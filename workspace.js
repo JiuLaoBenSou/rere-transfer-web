@@ -1,30 +1,37 @@
 import {UsageReporter} from './usage.js?v=streamhash2';
 import {drawQR} from './vendor/reference/qr.js?v=streamhash2';
-import {t,initPage,getLanguage} from './i18n.js?v=streamhash2';
+import {t,initPage,getLanguage} from './i18n.js?v=inbox1';
 // Codex / 2026-10-25. Local controller. File/text bytes use the DataChannel only.
 import { TransferSession } from './transfer.js?v=streamhash2';
 import { archiveBundle, bundleHint, isFinalCutBundle, MAX_PACKED_BYTES } from './final-cut-bundle.js?v=streamhash2';
 import { TransferRate, formatRate } from './transfer-rate.js?v=streamhash2';
 import { ReceiverStore } from './receiver-store.js?v=streamhash2';
-import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=streamhash2';
-import { GroupLink } from './group-link.js?v=streamhash2';
+import { RoomLink, CONNECTION_BUILD } from './room-link.js?v=inbox1';
+import { GroupLink } from './group-link.js?v=inbox1';
 import { RoomTransfers } from './room-transfers.js?v=streamhash2';
 import { createTransferMark } from './transfer-mark.js?v=streamhash2';
-import { apiURL, inviteURL, readInvite } from './app-config.js?v=streamhash2';
+import { apiURL, appBaseURL, inviteURL, readInvite } from './app-config.js?v=streamhash2';
+import { languageEntryFile } from './locales.js?v=inbox1';
 import { deviceLabel, DeviceProfile } from './device-profile.js?v=streamhash2';
 import { RoomChat } from './room-chat.js?v=streamhash2';
 import { RoomFiles } from './room-files.js?v=streamhash2';
 import { randomId } from './id.js?v=streamhash2';
 import { imageType, imageAsPng, copyImage } from './image-preview.js?v=streamhash2';
 import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=streamhash2';
-import { NearbyClient } from './nearby.js?v=nearbyfast1';
+import { InboxActions } from './inbox-actions.js?v=streamhash2';
+import { NearbyClient } from './nearby.js?v=inbox1';
 initPage();
 const $ = selector => document.querySelector(selector);
+const desktopApp = document.body.classList.contains('desktop-app');
+const joinForm = $('#join-form');
+const joinLink = $('#join-link');
+const inviteLink = $('#invite-link');
+const qrDialog = $('#qr-dialog');
 // Internal tools are opt-in; ordinary invitations never carry this flag.
 const debugMode = new URL(location.href).searchParams.get('debug') === '1';
 $('#copy-diagnostics').hidden = !debugMode;
 const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
-$('#qr-note').textContent = loopback ? t('当前二维码仅供本机预览，手机无法访问。') : t('用同一局域网下的手机扫码。请保持电脑上的页面打开。');
+if (!desktopApp) $('#qr-note').textContent = loopback ? t('当前二维码仅供本机预览，手机无法访问。') : t('用同一局域网下的手机扫码。请保持电脑上的页面打开。');
 const store = new ReceiverStore();
 const profile = new DeviceProfile();
 const state = { room: null, link: null, session: null, chat: null, history: null, chatBusy: false, connected: false, busy: false, roomBusy: false, files: [], autoSendPending: false, urls: new Map(), receivedHashes: new Set(), qrUrl: null, stopQueue: false, remote: null, chatQueue: [], currentChat: null };
@@ -32,8 +39,9 @@ const nearby = new NearbyClient(profile, renderNearby);
 const attempts = new Set();
 const autoAttempts = new Map();
 let nearbyAction = false, nearbyView = '', pairFallbackTimer;
+let offlineRoomTimer, leavingRoom;
 let pairOffer;
-window.canChangeLanguage = () => !state.busy && !state.session?.incoming;
+window.canChangeLanguage = () => !state.busy && !state.session?.incoming && !inboxActions.packing;
 const ROOM_CACHE = 'rere-room-v1';
 const targets = new Set(), deviceResults = new Map(), knownPeers = new Set();
 const sendRates = new Map(), receiveRates = new Map();
@@ -98,7 +106,10 @@ function scheduleAutoSend() {
   });
 }
 function controls() {
-  $('#join-form button').disabled = state.roomBusy || !!state.room; $('#join-link').disabled = state.roomBusy || !!state.room;
+  if (joinForm) {
+    joinForm.querySelector('button').disabled = state.roomBusy || !!state.room;
+    joinLink.disabled = state.roomBusy || !!state.room;
+  }
   $('#pair-form button').disabled = state.roomBusy || !!state.room; $('#pair-code').disabled = state.roomBusy || !!state.room;
   $('#refresh-pair-code').disabled = state.roomBusy;
   $('#retry-files').hidden = !state.files.some(item => ['failed', 'cancelled'].includes(item.status));
@@ -198,8 +209,11 @@ function showPairDialog(preferCode = true) {
 function schedulePairFallback(room = null) {
   clearTimeout(pairFallbackTimer);
   pairFallbackTimer = setTimeout(async () => {
-    if (room !== state.room || state.connected || document.hidden || state.roomBusy) return;
-    if (!room && document.body.classList.contains('windows-app') && (nearby.error || !navigator.onLine)) return;
+    if (room !== state.room || state.connected || document.hidden || state.roomBusy || state.busy || state.session?.incoming) return;
+    if (desktopApp) {
+      if (!room && (nearby.error || !navigator.onLine)) return;
+      if (qrDialog.open || $('#app-menu').open) { schedulePairFallback(room); return; }
+    }
     if (room) {
       try { await api(roomPath(room), {method:'DELETE'}); }
       catch (failure) { error(failure.message); return; }
@@ -226,7 +240,7 @@ function renderNearby() {
   const incoming = snapshot?.incoming || [];
   const outgoing = snapshot?.outgoing || [];
   const autoReady = nearby.autoConnect && !nearby.pairing && !nearby.hidden && !state.room && !nearbyAction && !state.roomBusy &&
-    !state.autoSendPending && !$('#pair-code').value.trim() && !$('#join-link').value.trim();
+    !state.autoSendPending && !$('#pair-code').value.trim() && !joinLink?.value.trim();
   if (autoReady) {
     const ready = snapshot?.ready.find(invite=>!attempts.has(invite.requestId));
     const automatic = incoming.find(invite=>invite.automatic&&!attempts.has(invite.requestId));
@@ -258,7 +272,7 @@ function renderNearby() {
     }
   }
   const status = nearby.hidden || state.room ? ''
-    : nearby.error && document.body.classList.contains('windows-app') ? t('连接服务暂时不可用，请重试。')
+    : nearby.error && desktopApp ? t('连接服务暂时不可用，请重试。')
     : t('正在查找同一网络上的设备…');
   const view = JSON.stringify([peers,nearby.hidden,status,getLanguage()]);
   if (view === nearbyView) return;
@@ -345,6 +359,7 @@ $('#files').addEventListener('change', () => {
 });
 $('#clear-files').addEventListener('click', () => { $('#files').value = ''; selected([]); });
 const dropZone = $('#drop-zone');
+const inboxActions = new InboxActions({store,dropZone,previous:$('#previous-files'),log:$('#chat-log')});
 for (const type of ['dragenter', 'dragover']) dropZone.addEventListener(type, event => {
   if (!event.dataTransfer?.types.includes('Files')) return;
   event.preventDefault();
@@ -493,7 +508,7 @@ function newInboxItem(id) {
   $('#clear-inbox').hidden = false; addToConversation(item, Date.now(), id); renderRoomFiles();
   return item;
 }
-async function showReceivedImage(item, result, download) {
+async function showReceivedImage(item, result) {
   const type = await imageType(result.blob);
   if (!type || !item.isConnected || !state.urls.has(result.id)) return;
   const blob = result.blob.slice(0, result.blob.size, type);
@@ -526,9 +541,9 @@ async function showReceivedImage(item, result, download) {
   });
   const follow = keepConversationAtEnd();
   actions.append(copy, feedback);
-  download.before(card); actions.insertBefore(download, feedback); card.append(preview, actions);
+  item.append(card); card.append(preview, actions);
   picture.addEventListener('error', () => {
-    card.before(download); card.remove(); previewUrls.delete(url); URL.revokeObjectURL(url);
+    card.remove(); previewUrls.delete(url); URL.revokeObjectURL(url);
   }, { once: true });
   picture.src = url;
   follow();
@@ -559,14 +574,22 @@ function onReceived(result) {
   }
   const follow = keepConversationAtEnd();
   transferMark.reset(); const item = inboxNode(result.id) || newInboxItem(result.id); item.replaceChildren();
-  item.append(textElement('div', result.sender || t('对方'), 'chat-meta'), textElement('h3', result.name));
+  item.append(textElement('div', result.sender || t('对方'), 'chat-meta'));
   receivingHashes.delete(result.id);state.receivedHashes.add(result.hash);
   state.history?.addLocal({id:result.hash,name:result.name,size:result.size,from:result.senderId||state.room.peerId,label:result.sender||deviceLabel(state.room),at:Date.now()},result.blob);
   const url = URL.createObjectURL(result.blob); state.urls.set(result.id, url);
-  const link = textElement('a', t('下载文件'), 'button primary download-file'); link.href = url; link.download = result.name;
-  useNativeDownload(link, result.blob); item.append(link);
-  item.append(textElement('p', formatBytes(result.size) + t(' · SHA-256 已校验') + (receivedRate ? t(' · 平均 ') + formatRate(receivedRate.average) + ' · ' + receivedRate.elapsed.toFixed(1) + t(' 秒') : ''), 'receipt')); capacity();
-  showReceivedImage(item, result, link).catch(() => {});
+  const row = textElement('div', '', 'received-file-row');
+  const details = textElement('div', '', 'received-file-main');
+  const title = textElement('h3', result.name);
+  const link = textElement('a', '', 'button download-file');
+  link.href = url; link.download = result.name; link.title = t('下载文件');
+  link.setAttribute('aria-label', `${t('下载文件')} · ${result.name}`);
+  link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>';
+  useNativeDownload(link, result.blob);
+  details.append(title, textElement('p', formatBytes(result.size) + t(' · SHA-256 已校验') + (receivedRate ? t(' · 平均 ') + formatRate(receivedRate.average) + ' · ' + receivedRate.elapsed.toFixed(1) + t(' 秒') : ''), 'receipt'));
+  row.append(details, link); item.append(row);
+  inboxActions.add(row, title, link, result); capacity();
+  showReceivedImage(item, result).catch(() => {});
   follow(); notifyInbox(item, t('收到文件'));
 }
 function capacity() {
@@ -578,11 +601,13 @@ function capacity() {
 store.ready.then(capacity);
 async function clearInbox() {
   if (state.busy) { error(t('请等待当前内容发送结束。')); return; }
+  if (inboxActions.packing) { error(t('请等待文件打包完成。')); return; }
   if (state.session?.incoming) { error(t('请先完成或停止正在接收的内容。')); return; }
   $('#clear-inbox').disabled = true;
   try {
     for (const url of state.urls.values()) URL.revokeObjectURL(url); state.urls.clear();
     releasePreviews();
+    await inboxActions.clear();
     await store.clear(); state.session?.receipts.clear();
     for(const id of state.receivedHashes)state.history?.dropLocal(id);state.receivedHashes.clear();
     document.querySelectorAll('.received-item').forEach(item => item.remove());
@@ -654,6 +679,21 @@ function renderDevices(peers = state.link?.members || [], edges = state.link?.ed
 }
 async function enter(room) {
   let connectedOnce = false;
+  const checkOfflineRoom = () => {
+    const link = state.link;
+    if (state.room !== room || leavingRoom === room || !room.localOnly || !connectedOnce || link.connected || link.members.some(peer => peer.online)) {
+      clearTimeout(offlineRoomTimer); offlineRoomTimer = undefined;
+      return;
+    }
+    if (offlineRoomTimer) return;
+    offlineRoomTimer = setTimeout(() => {
+      offlineRoomTimer = undefined;
+      if (state.room !== room || leavingRoom === room || link.connected || link.members.some(peer => peer.online)) return;
+      if (state.busy || state.session?.incoming) { checkOfflineRoom(); return; }
+      cleanup(t('尚未连接'), true);
+      void api(roomPath(room), {method:'DELETE',token:room.token,keepalive:true}).catch(()=>{});
+    }, 5000);
+  };
   discardPairOffer(pairOffer?.room?.roomId!==room.roomId);
   profile.remember(room); document.body.classList.add('has-room');
   const resumeId = globalThis.crypto.randomUUID?.() || String(Date.now()) + Math.random();
@@ -668,8 +708,9 @@ async function enter(room) {
   $('#transfer-staging').append($('#file-panel'));
   $('#chat-log').replaceChildren(); updateConversation();
   fileVisibility.disconnect(); fileNotice.hidden = true; $('#room-files').open = false;
+  inboxActions.render();
   $('#clear-inbox').hidden = !$('#previous-files').childElementCount;
-  $('#devices-panel').open = document.body.classList.contains('windows-app');
+  $('#devices-panel').open = desktopApp;
   if (state.files.some(item => item.status === 'pending')) addToConversation($('#file-panel'));
   else selected([]);
   state.history = room.group ? new RoomFiles(room.peerId,{send:(id,data)=>state.chat?.sendControl(id,data),serve:(file,id,hash)=>{if(state.room!==room)throw Error('room-ended');return serveRoomFile(file,id,hash);},onChange:renderRoomFiles}) : null;
@@ -682,10 +723,10 @@ async function enter(room) {
     onControl:(id,data)=>state.history?.receive(id,data),
     onChange: () => { controls(); pumpChat(); },
   }) : null;
-  $('#join-link').value = '';
+  if (joinLink) joinLink.value = '';
   $('#active-room-status').append($('#connection-label'));
   $('#invite-options').open = true;
-  $('#room-details').hidden = false; $('#invite-link').value = inviteURL(room, document.body.dataset.theme);
+  $('#room-details').hidden = false; inviteLink.value = inviteURL(room, document.body.dataset.theme);
   $('#leave-room').textContent = t('断开连接');
   $('#resume-note').textContent = ''; $('#signal-note').textContent = '';
   $('#pair-code').value = '';
@@ -694,12 +735,14 @@ async function enter(room) {
     onSelf: self => { Object.assign(state.room, self); profile.remember(state.room); renderPairing(); },
     onChatChannel: (channel, peer) => state.chat?.attach(peer.peerId, channel),
     onChannel: (channel, peer) => { let entry = state.session.sessions.get(peer.peerId); if (!entry) { const session = createSession(peer); state.session.set(peer.peerId, session, peer); entry = state.session.sessions.get(peer.peerId); } entry.session.attachChannel(channel); },
-    onMembers: (peers, edges) => { const firstPeers = !knownPeers.size && peers.length; state.chat?.updatePeers(peers.filter(p => p.features?.includes('chat-v1'))); for (const peer of peers) { if (!knownPeers.has(peer.peerId)) { knownPeers.add(peer.peerId); targets.add(peer.peerId); } const entry = state.session.sessions.get(peer.peerId); if (entry) Object.assign(entry.peer, peer); } if (firstPeers) $('#invite-options').open = false; renderDevices(peers, edges); },
+    onMembers: (peers, edges) => { const firstPeers = !knownPeers.size && peers.length; state.chat?.updatePeers(peers.filter(p => p.features?.includes('chat-v1'))); for (const peer of peers) { if (!knownPeers.has(peer.peerId)) { knownPeers.add(peer.peerId); targets.add(peer.peerId); } const entry = state.session.sessions.get(peer.peerId); if (entry) Object.assign(entry.peer, peer); } if (firstPeers) $('#invite-options').open = false; renderDevices(peers, edges); checkOfflineRoom(); },
     onRemoved: id => { state.session.remove(id); state.chat?.remove(id); deviceResults.delete(id); },
     onConnected: () => { connectedOnce = true; renderDevices(); error(); pumpChat(); },
     onSignaling: online => { $('#signal-note').textContent = online ? '' : t('房间服务暂时断开，正在恢复；已建立的直连仍可继续。'); },
     onRetryError: message => { $('#signal-note').textContent = t(message); },
-    onEnded: reason => {
+    onEnded: (reason, cause) => {
+      if (state.room !== room) return;
+      if (room.localOnly && ['expired','stale-seat','auth'].includes(cause) && leavingRoom !== room) { cleanup(t('尚未连接'), true); return; }
       cleanup(t('连接已结束。'));
       if (room.localOnly && !connectedOnce) showPairDialog();
       else if(reason!==t('房间已结束，请重新创建。')) error(reason);
@@ -724,9 +767,9 @@ async function enter(room) {
   });
   controls(); updateExpiry();
 }
-function cleanup(label = t('尚未连接')) {
-  // Ending a room leaves this page idle until the user starts a connection or opens the site again.
+function cleanup(label = t('尚未连接'), rediscover = false) {
   clearTimeout(pairFallbackTimer);
+  clearTimeout(offlineRoomTimer); offlineRoomTimer = undefined;
   if (state.room) nearby.autoConnect = false;
   state.autoSendPending = false;
   state.stopQueue = true;
@@ -738,10 +781,12 @@ function cleanup(label = t('尚未连接')) {
   state.chatQueue = []; state.currentChat = null; state.busy = false; state.chatBusy = false; state.chat?.dispose(); state.chat = null;
   state.history?.dispose();state.history=null;receivingHashes.clear();renderRoomFiles();
   state.room = null; state.link?.dispose(); state.link = null; const session = state.session; state.session = null; session?.dispose();
+  if (rediscover) { autoAttempts.clear(); nearby.resumeDiscovery(); }
   beginDiscovery(); renderNearby();
-  state.remote = null; targets.clear(); knownPeers.clear(); deviceResults.clear(); $('#devices-panel').hidden = true; $('#device-list').replaceChildren(); capacity(); $('#room-details').hidden = true; $('#invite-link').value = ''; $('#join-link').value = ''; $('#pair-code').value = ''; connection(label, false, label !== t('尚未连接'));
+  state.remote = null; targets.clear(); knownPeers.clear(); deviceResults.clear(); $('#devices-panel').hidden = true; $('#device-list').replaceChildren(); capacity(); $('#room-details').hidden = true; inviteLink.value = ''; $('#pair-code').value = ''; connection(label, false, label !== t('尚未连接'));
+  if (joinLink) joinLink.value = '';
   if (state.qrUrl) { URL.revokeObjectURL(state.qrUrl); state.qrUrl = null; }
-  $('#qr-dialog').close();
+  qrDialog.close();
   const url = new URL(location.href); url.searchParams.delete('group'); url.searchParams.delete('room'); url.hash = ''; history.replaceState(null, '', url);
 }
 async function roomAction(action) {
@@ -806,11 +851,13 @@ function openInitialInvite(value) {
 $('#rename-device').addEventListener('click', () => { $('#device-name').value = deviceLabel(state.room); $('#name-dialog').showModal(); $('#device-name').focus(); });
 $('#name-form').addEventListener('submit', async event => { event.preventDefault(); if (!state.room?.group) return; const label = $('#device-name').value.trim(); try { const result = await (await api(roomPath(state.room) + '/profile', {method:'POST',data:{label}})).json(); Object.assign(state.room,result); profile.setName(result.label); $('#name-dialog').close(); renderDevices(); } catch (failure) { $('#name-error').textContent = t(failure.message); } });
 $('#cancel-name').addEventListener('click', () => $('#name-dialog').close());
-$('#join-form').addEventListener('submit', event => { event.preventDefault(); roomAction(() => joinInvite($('#join-link').value.trim())); });
+joinForm?.addEventListener('submit', event => { event.preventDefault(); roomAction(() => joinInvite(joinLink.value.trim())); });
 $('#leave-room').addEventListener('click', async () => {
-  const leaving = state.room; if (!leaving) return;
+  const leaving = state.room; if (!leaving || leavingRoom === leaving) return;
+  leavingRoom = leaving;
   try { await api(roomPath(leaving), { method: 'DELETE' }); }
   catch (e) { if (state.room === leaving) error(e.message); return; }
+  finally { if (leavingRoom === leaving) leavingRoom = undefined; }
   // The server's closed event may already have cleaned up this room.
   if (state.room === leaving) cleanup();
 });
@@ -838,13 +885,27 @@ async function copyText(text, button) {
   try { await navigator.clipboard.writeText(text); const original = button.textContent; button.textContent = t('已复制'); setTimeout(() => { button.textContent = original; }, 1500); }
   catch { $('#copy-dialog textarea').value = text; $('#copy-dialog').showModal(); $('#copy-dialog textarea').focus(); $('#copy-dialog textarea').select(); }
 }
-$('#copy-link').addEventListener('click', () => copyText($('#invite-link').value, $('#copy-link')));
+const copyLink = $('#copy-link');
+copyLink.addEventListener('click', () => copyText(desktopApp ? qrDialog.dataset.link : inviteLink.value, copyLink));
 $('#show-qr').addEventListener('click', async () => {
-  if (!state.room) return;
-  try { const canvas = document.createElement('canvas'); await drawQR(canvas, $('#invite-link').value); $('#qr-image').src = canvas.toDataURL('image/png'); $('#qr-dialog').showModal(); }
+  const invitation = inviteLink.value;
+  if (!invitation && !desktopApp) return;
+  try {
+    const href = invitation || new URL(languageEntryFile(getLanguage()) || './', appBaseURL()).href;
+    const canvas = document.createElement('canvas');
+    await drawQR(canvas, href);
+    $('#qr-image').src = canvas.toDataURL('image/png');
+    if (desktopApp) {
+      qrDialog.dataset.link = href;
+      $('[data-desktop-copy="phoneOpen"]').hidden = Boolean(invitation);
+      $('[data-desktop-copy="phoneJoin"]').hidden = !invitation;
+    }
+    qrDialog.showModal();
+  }
   catch (e) { error(e.message); }
 });
-$('#qr-dialog button').addEventListener('click', () => $('#qr-dialog').close()); $('#copy-dialog button').addEventListener('click', () => $('#copy-dialog').close());
+if (!desktopApp) qrDialog.querySelector('button').addEventListener('click', () => qrDialog.close());
+$('#copy-dialog button').addEventListener('click', () => $('#copy-dialog').close());
 window.addEventListener('beforeunload', event => { if (state.busy || state.session?.incoming) { event.preventDefault(); event.returnValue = ''; } });
 window.addEventListener('pagehide', () => {
   discardPairOffer();
@@ -861,7 +922,7 @@ try { const saved = JSON.parse(sessionStorage.getItem(ROOM_CACHE)); if (saved?.r
 if (savedRoom) roomAction(async () => {
   state.room = savedRoom;
   try { const restored = await (await api(roomPath(savedRoom) + '/resume', { method: 'POST', data: savedRoom.group ? profile.joinData(savedRoom.roomId) : {} })).json(); state.room = null; await enter(restored); }
-  catch (failure) { const invite = location.href; state.room = null; cleanup(); if (failure.status === 401 && savedRoom.role === 'guest') await openInitialInvite(invite); else throw failure; }
+  catch (failure) { const invite = location.href; state.room = null; const staleAutoRoom = savedRoom.localOnly && [401, 404].includes(failure.status); cleanup(t('尚未连接'), staleAutoRoom); if (staleAutoRoom) return; if (failure.status === 401 && savedRoom.role === 'guest') await openInitialInvite(invite); else throw failure; }
 });
 else if (inviteRoom) roomAction(() => openInitialInvite(location.href));
 else beginDiscovery();

@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=streamhash2';
+import {t} from './i18n.js?v=inbox1';
 // Codex / 2026-10-25. Ephemeral receiver storage. No server file payloads.
 import { randomId } from './id.js?v=streamhash2';
 export const MEMORY_FILE = 32 * 1024 * 1024;

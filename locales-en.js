@@ -1,4 +1,13 @@
 export default {
+  "全选文件": "Select all files",
+  "取消全选": "Deselect all",
+  "下载所选文件": "Download selected",
+  "已选 {{count}} 个文件": "{{count}} files selected",
+  "正在打包…": "Packing files…",
+  "无法打包所选文件，请检查可用空间。": "Couldn’t create the archive. Check available storage.",
+  "文件已准备好，请再拖一次。": "File ready. Drag it again.",
+  "无法拖出文件，请使用下载。": "Couldn’t drag the file. Use Download.",
+  "请等待文件打包完成。": "Wait for the archive to finish.",
   "已直连 {{count}} 个接收端": "Connected endpoints: {{count}}",
   "{{count}} 个接收端": "{{count}} receiving endpoints",
   "最多 6 个接收端 · 同一网络": "Up to 6 receiving endpoints · Same network",

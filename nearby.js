@@ -54,6 +54,16 @@ export class NearbyClient {
     this.sawAvailablePeer = false;
     this.refresh();
   }
+  resumeDiscovery() {
+    this.autoConnect = true;
+    this.pairing = false;
+    this.snapshots = [];
+    this.sawAvailablePeer = false;
+    this.fastUntil = performance.now() + PAIRING_BURST_MS;
+    this.nextUpdateAttempt = 0;
+    if (this.pending) this.refreshQueued = true;
+    else this.refresh();
+  }
   stop() {
     if (!this.active) return;
     this.active = false;

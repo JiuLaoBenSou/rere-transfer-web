@@ -72,3 +72,7 @@ i18next and i18next-browser-languagedetector (MIT), bundled locally. See vendor/
 fflate 0.8.3 — MIT, 101arrowz
 Source: https://github.com/101arrowz/fflate
 License: vendor/fflate/LICENSE
+
+zip.js 2.25.1 — BSD-3-Clause, Gildas Lormeau
+Source: https://github.com/gildas-lormeau/zip.js
+License: vendor/zip-js/LICENSE

@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=streamhash2';
+import {t} from './i18n.js?v=inbox1';
 // Codex / 2026-10-25. Protocol v2: bounded blocks, ACK, integrity, same-page resume.
 import { createHasher, sha256, hex } from './hash.js?v=streamhash2';
 import { randomId } from './id.js?v=streamhash2';

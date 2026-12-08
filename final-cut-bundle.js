@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=streamhash2';
+import {t} from './i18n.js?v=inbox1';
 
 export const isFinalCutBundle = name => /\.fcpxmld$/i.test(name);
 export const MAX_PACKED_BYTES = 64 * 1024 ** 2;

@@ -1,4 +1,13 @@
 export default {
+  "全选文件": "Selecionar todos os arquivos",
+  "取消全选": "Desmarcar todos",
+  "下载所选文件": "Baixar selecionados",
+  "已选 {{count}} 个文件": "{{count}} arquivos selecionados",
+  "正在打包…": "Criando ZIP…",
+  "无法打包所选文件，请检查可用空间。": "Não foi possível criar o ZIP. Verifique o espaço disponível.",
+  "文件已准备好，请再拖一次。": "Arquivo pronto. Arraste-o novamente.",
+  "无法拖出文件，请使用下载。": "Não foi possível arrastar o arquivo. Faça o download.",
+  "请等待文件打包完成。": "Aguarde a conclusão da criação do ZIP.",
   "已直连 {{count}} 个接收端": "Conexões diretas: {{count}}",
   "{{count}} 个接收端": "{{count}} pontos de recepção",
   "最多 6 个接收端 · 同一网络": "Até 6 pontos de recepção · Mesma rede",

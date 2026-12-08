@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=streamhash2';
+import {t} from './i18n.js?v=inbox1';
 // Codex / 2026-10-25. Signaling is separate from file traffic; host owns negotiation.
 import { apiURL } from './app-config.js?v=streamhash2';
 const NEGOTIATION_WAIT = 30000;
@@ -67,7 +67,7 @@ export class RoomLink {
         }
       } catch (error) {
         if (this.abort.signal.aborted) return;
-        if ([401, 404].includes(error.status)) return this.end(error.message);
+        if ([401, 404].includes(error.status)) return this.end(error.message, error.status === 404 ? 'expired' : 'auth');
       }
       if (this.abort.signal.aborted) return;
       this.hooks.onSignaling?.(false);
@@ -79,9 +79,11 @@ export class RoomLink {
   }
   async listenSocket() {
     let failures = 0;
+    let nextExpiryCheck = 0;
+    const endpoint = apiURL(`/api/${this.room.group ? 'groups' : 'rooms'}/${this.room.roomId}/socket`);
     while (!this.abort.signal.aborted) {
       await new Promise(resolve => {
-        const url = new URL(apiURL(`/api/${this.room.group ? 'groups' : 'rooms'}/${this.room.roomId}/socket`)); url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+        const url = new URL(endpoint); url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
         const ws = new WebSocket(url); this.ws = ws; let heartbeat, settled = false, lastPong = Date.now();
         const authTimer = setTimeout(() => ws.close(), 10000);
         const stop = () => { if (settled) return; settled = true; clearTimeout(authTimer); clearInterval(heartbeat); this.abort.signal.removeEventListener('abort', abort); resolve(); };
@@ -102,7 +104,7 @@ export class RoomLink {
                 if (ws.readyState === 1) ws.send('ping');
               }, 15000); return;
             }
-            if (message.type === 'auth-error') { this.end(t('房间身份失效或重复连接，请重新加入。')); return; }
+            if (message.type === 'auth-error') { this.end(t('房间身份失效或重复连接，请重新加入。'), 'stale-seat'); return; }
             await this.handle(message);
           }).catch(() => this.hooks.onRetryError?.(t('连接协商未完成，请保持双方页面打开。')));
         };
@@ -111,6 +113,13 @@ export class RoomLink {
       });
       if (this.abort.signal.aborted) return;
       this.hooks.onSignaling?.(false);
+      // A failed WebSocket upgrade hides its HTTP status. A plain GET can confirm expiration.
+      if (this.room.localOnly && !this.connected && failures && Date.now() >= nextExpiryCheck) {
+        nextExpiryCheck = Date.now() + 15000;
+        const response = await fetch(endpoint, {method:'GET',cache:'no-store',signal:AbortSignal.any([this.abort.signal,AbortSignal.timeout(2500)])}).catch(()=>null);
+        if (response?.status === 404 && !this.connected) return this.end(t('房间已过期，请重新创建。'), 'expired');
+        if (this.abort.signal.aborted) return;
+      }
       await new Promise(resolve => {
         const done = () => { clearTimeout(timer); this.abort.signal.removeEventListener('abort', done); resolve(); };
         const timer = setTimeout(done, Math.min(5000, 500 * 2 ** failures++)); this.abort.signal.addEventListener('abort', done, { once: true });
@@ -236,7 +245,7 @@ export class RoomLink {
     finally { this.negotiating = false; }
   }
   async handle(message) {
-    if (message.type === 'closed') return this.end(message.reason === 'expired' ? t('房间已过期，请重新创建。') : t('房间已结束，请重新创建。'));
+    if (message.type === 'closed') return this.end(message.reason === 'expired' ? t('房间已过期，请重新创建。') : t('房间已结束，请重新创建。'), message.reason);
     if (['peer', 'peer-returned'].includes(message.type)) {
       if (message.type === 'peer-returned' || !this.peer) { this.blocked = false; this.attempts = 0; this.negotiationStartedAt=null; }
       this.peer = true; if (!this.connected) await this.reconnect(); return;
@@ -268,7 +277,7 @@ export class RoomLink {
       if (this.pc.remoteDescription) await this.applyRemoteCandidate(this.pc,message.data); else this.pendingIce.push(message.data);
     }
   }
-  end(reason) { if (this.abort.signal.aborted) return; this.dispose(); this.hooks.onEnded?.(reason); }
+  end(reason, cause) { if (this.abort.signal.aborted) return; this.dispose(); this.hooks.onEnded?.(reason, cause); }
   dispose() {
     this.cancelGathering?.();
     this.abort.abort(); clearInterval(this.tick); clearTimeout(this.retryTimer); clearTimeout(this.disconnectTimer);

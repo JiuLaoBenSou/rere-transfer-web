@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=streamhash2';
+import {t} from './i18n.js?v=inbox1';
 // Codex / 2026-10-26. Independent acknowledged chat; forwarding stays in this room.
 import {randomId}from'./id.js?v=streamhash2';
 const ID=/^[a-f0-9-]{36}$/i,PEER=/^\d{6}$/;
