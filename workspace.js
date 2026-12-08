@@ -1,6 +1,6 @@
 import {UsageReporter} from './usage.js?v=streamhash2';
 import {drawQR} from './vendor/reference/qr.js?v=streamhash2';
-import {t,initPage,getLanguage} from './i18n.js?v=inbox1';
+import {t,initPage,getLanguage} from './i18n.js?v=pair-dialog2';
 // Codex / 2026-10-25. Local controller. File/text bytes use the DataChannel only.
 import { TransferSession } from './transfer.js?v=streamhash2';
 import { archiveBundle, bundleHint, isFinalCutBundle, MAX_PACKED_BYTES } from './final-cut-bundle.js?v=streamhash2';
@@ -11,7 +11,7 @@ import { GroupLink } from './group-link.js?v=inbox1';
 import { RoomTransfers } from './room-transfers.js?v=streamhash2';
 import { createTransferMark } from './transfer-mark.js?v=streamhash2';
 import { apiURL, appBaseURL, inviteURL, readInvite } from './app-config.js?v=streamhash2';
-import { languageEntryFile } from './locales.js?v=inbox1';
+import { languageEntryFile } from './locales.js?v=pair-dialog2';
 import { deviceLabel, DeviceProfile } from './device-profile.js?v=streamhash2';
 import { RoomChat } from './room-chat.js?v=streamhash2';
 import { RoomFiles } from './room-files.js?v=streamhash2';
@@ -166,6 +166,8 @@ function renderOwnCode() {
   const shown = active && pairOffer.online ? code.replace(/^(\d{3})(\d{3})$/, '$1 $2') : '';
   const output = $('#my-pair-code');
   if(output.textContent!==shown)output.textContent=shown;
+  output.hidden = !shown;
+  $('#my-pair-code-status').hidden = !!shown || !pairOffer || (!!code && !active);
   // A code is only displayed while its listener is ready to receive the other device.
   $('#new-my-pair-code').hidden = !!pairOffer && (!pairOffer.room || active);
   if(code && !active && !state.roomBusy) discardPairOffer();

@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=inbox1';
+import {t} from './i18n.js?v=pair-dialog2';
 // Codex / 2026-10-25. Signaling is separate from file traffic; host owns negotiation.
 import { apiURL } from './app-config.js?v=streamhash2';
 const NEGOTIATION_WAIT = 30000;

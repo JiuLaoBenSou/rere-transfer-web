@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Transférez photos, vidéos et fichiers entre iPhone, Android, Windows et Mac sur le même Wi-Fi ou réseau local. Gratuit, sans application ni compte. Appairage via internet.">
   <title>Transfert de fichiers téléphone-PC gratuit | WarmDrop</title><link rel="canonical" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=inbox1"><script type="module" src="./workspace.js?v=inbox1"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=pair-dialog2"><script type="module" src="./workspace.js?v=pair-dialog2"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -24,11 +24,25 @@
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Connecter les appareils à proximité</h2><p>Jusqu’à 6 points de réception · Même réseau</p></div></div>
         <button id="show-pair-code" type="button" class="secondary">Utiliser un code d’association</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
-          <h2 id="pair-dialog-title">Utiliser un code d’association</h2>
-          <div class="my-pairing"><span id="my-pair-code-label">Mon code d’association</span><output id="my-pair-code" aria-labelledby="my-pair-code-label" aria-live="polite"></output><button id="new-my-pair-code" type="button" class="secondary" hidden="">Obtenir un nouveau code</button></div>
-          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">Saisir le code de l’autre appareil</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Saisir le code de l’autre appareil"><button class="secondary">Connecter</button></form>
+          <header class="pair-dialog-header">
+            <h2 id="pair-dialog-title">Utiliser un code d’association</h2>
+            <button id="close-pair-code" class="quiet pair-close" type="button" aria-label="Fermer" autofocus=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+          </header>
+          <div class="my-pairing">
+            <span class="pair-code-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 4-3 16m10-16-3 16M5 9h15M4 15h15"></path></svg></span>
+            <div class="pair-own">
+              <span id="my-pair-code-label">Mon code d’association</span>
+              <output id="my-pair-code" aria-labelledby="my-pair-code-label" aria-live="polite" hidden=""></output>
+              <p id="my-pair-code-status" role="status">Récupération du code d’association…</p>
+              <button id="new-my-pair-code" class="quiet" type="button" hidden="">Obtenir un nouveau code</button>
+            </div>
+          </div>
+          <form id="pair-form" class="join-form pair-form" novalidate="">
+            <label for="pair-code">Saisir le code de l’autre appareil</label>
+            <input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="123 456">
+            <button class="primary">Connecter</button>
+          </form>
           <p id="pair-error" class="error-line" role="alert" hidden=""></p>
-          <button id="close-pair-code" type="button" class="quiet">Fermer</button>
         </dialog>
         <span class="connection-state" id="connection-label" role="status">Non connecté</span>
         <div id="room-details" class="room-details" aria-label="État de la connexion" hidden="">

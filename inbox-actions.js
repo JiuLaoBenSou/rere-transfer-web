@@ -1,4 +1,4 @@
-import { t } from './i18n.js?v=inbox1';
+import { t } from './i18n.js?v=pair-dialog2';
 import { useNativeDownload } from './native-file.js?v=streamhash2';
 
 const ARCHIVE_NAME = 'WarmDrop-files.zip';

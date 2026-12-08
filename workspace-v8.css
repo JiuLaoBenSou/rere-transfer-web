@@ -33,11 +33,24 @@ body.has-room .intro h1,body[data-theme=ember].has-room .intro h1{font-size:28px
 body.has-room .transfer-mark,body[data-theme=ember].has-room .transfer-mark{width:160px;height:66px;top:4px;right:20px}
 body.has-room .join-link-option{display:none}#device-name{width:100%;margin:12px 0}#name-error{color:var(--accent)}
 body.has-room .connect-bar>.room-title,body.has-room #show-pair-code{display:none}
-#pair-dialog { max-width: min(430px, calc(100vw - 28px)); }
-.my-pairing { display: grid; justify-items: center; gap: 8px; margin: 14px 0; }
-#my-pair-code { min-height: 38px; font: 600 26px/1.5 system-ui, sans-serif; letter-spacing: .08em; }
-#pair-dialog .pair-form { display: flex; margin: 12px 0; }
-#pair-dialog .pair-form input { min-width: 0; flex: 1; }
+body #pair-dialog { width: min(390px, calc(100% - 28px)); max-width: none; padding: clamp(16px, 4vw, 24px); text-align: start; border-radius: 14px; box-shadow: 0 18px 56px #09060455; }
+.pair-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+body #pair-dialog h2 { font-size: 19px; margin: 0; }
+body #pair-dialog .pair-close { flex: none; width: 34px; min-height: 34px; padding: 0; }
+.pair-close svg, .pair-code-icon svg { width: 17px; height: 17px; stroke-width: 1.8; }
+.my-pairing { display: flex; align-items: center; gap: 13px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.pair-code-icon { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.pair-own { display: grid; gap: 3px; min-width: 0; justify-items: start; }
+#my-pair-code-label { font-size: 12px; color: var(--muted); }
+#my-pair-code { font: 650 27px/1.2 ui-monospace, monospace; letter-spacing: .12em; color: var(--ink); font-variant-numeric: tabular-nums; }
+#my-pair-code-status { margin: 0; font-size: 13px; line-height: 1.45; }
+body #pair-dialog #new-my-pair-code { min-height: 28px; padding: 1px 0; white-space: normal; color: var(--accent); text-align: start; }
+#pair-dialog .pair-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 7px 8px; min-width: 0; margin: 17px 0 0; }
+#pair-dialog .pair-form label { grid-column: 1 / -1; font-size: 13px; }
+#pair-dialog .pair-form input { width: 100%; height: 43px; font-size: 16px; letter-spacing: .12em; }
+#pair-dialog .pair-form input:focus-visible { outline: 1px solid var(--focus); outline-offset: 0; }
+#pair-dialog .pair-form button { min-height: 43px; padding-inline: 15px; }
+body #pair-dialog #pair-error { margin: 10px 0 0; padding: 0; line-height: 1.5; overflow-wrap: anywhere; }
 body.has-room .room-details{border-top:0;padding-top:0}body.has-room .room-policy{display:none}
 body.has-room .connect-bar{gap:10px}body.has-room .connection-state{font-size:12px}
 body .inbox-header,body[data-theme=ember] .inbox-header{padding:0 0 10px;min-height:0}body .inbox-empty,body[data-theme=ember] .inbox-empty{min-height:110px}

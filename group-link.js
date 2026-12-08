@@ -1,5 +1,5 @@
 import {deviceLabel} from './device-profile.js?v=streamhash2';
-import {t} from './i18n.js?v=inbox1';
+import {t} from './i18n.js?v=pair-dialog2';
 // Codex / 2026-10-26. One signaling socket; independent direct links per peer.
 import { RoomLink } from './room-link.js?v=inbox1';
 class PeerLink extends RoomLink {

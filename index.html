@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="免费手机电脑互传文件，支持 iPhone、安卓、Windows、Mac。同一 Wi-Fi 或局域网内扫码连接，免安装、免注册。联网配对，文件不上传服务器。">
   <title>手机电脑互传文件｜免费、免安装，同一 Wi-Fi 直传 - 热热传</title><link rel="canonical" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=inbox1"><script type="module" src="./workspace.js?v=inbox1"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=pair-dialog2"><script type="module" src="./workspace.js?v=pair-dialog2"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -24,11 +24,25 @@
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">连接身边的设备</h2><p>最多 6 个接收端 · 同一网络</p></div></div>
         <button id="show-pair-code" type="button" class="secondary">使用配对码</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
-          <h2 id="pair-dialog-title">使用配对码</h2>
-          <div class="my-pairing"><span id="my-pair-code-label">我的配对码</span><output id="my-pair-code" aria-labelledby="my-pair-code-label" aria-live="polite"></output><button id="new-my-pair-code" type="button" class="secondary" hidden="">获取新配对码</button></div>
-          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">输入对方的配对码</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="输入对方的配对码"><button class="secondary">连接</button></form>
+          <header class="pair-dialog-header">
+            <h2 id="pair-dialog-title">使用配对码</h2>
+            <button id="close-pair-code" class="quiet pair-close" type="button" aria-label="关闭" autofocus=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+          </header>
+          <div class="my-pairing">
+            <span class="pair-code-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 4-3 16m10-16-3 16M5 9h15M4 15h15"></path></svg></span>
+            <div class="pair-own">
+              <span id="my-pair-code-label">我的配对码</span>
+              <output id="my-pair-code" aria-labelledby="my-pair-code-label" aria-live="polite" hidden=""></output>
+              <p id="my-pair-code-status" role="status">正在获取配对码…</p>
+              <button id="new-my-pair-code" class="quiet" type="button" hidden="">获取新配对码</button>
+            </div>
+          </div>
+          <form id="pair-form" class="join-form pair-form" novalidate="">
+            <label for="pair-code">输入对方的配对码</label>
+            <input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="123 456">
+            <button class="primary">连接</button>
+          </form>
           <p id="pair-error" class="error-line" role="alert" hidden=""></p>
-          <button id="close-pair-code" type="button" class="quiet">关闭</button>
         </dialog>
         <span class="connection-state" id="connection-label" role="status">尚未连接</span>
         <div id="room-details" class="room-details" aria-label="连接状态" hidden="">

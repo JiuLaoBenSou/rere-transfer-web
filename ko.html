@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="같은 Wi-Fi 또는 로컬 네트워크에서 iPhone, Android, Windows, Mac 간 사진, 동영상, 파일을 무료로 전송하세요. 브라우저에서 QR이나 코드로 연결하며 앱 설치와 가입이 필요 없습니다. 연결에는 인터넷을 사용하고 파일은 기기 간 직접 전송합니다.">
   <title>휴대폰 PC 파일 전송 | 무료·앱 설치 없이 - WarmDrop</title><link rel="canonical" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=inbox1"><script type="module" src="./workspace.js?v=inbox1"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=pair-dialog2"><script type="module" src="./workspace.js?v=pair-dialog2"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -24,11 +24,25 @@
         <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">주변 장치 연결</h2><p>최대 수신 대상 6개 · 같은 네트워크</p></div></div>
         <button id="show-pair-code" type="button" class="secondary">페어링 코드 사용</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
-          <h2 id="pair-dialog-title">페어링 코드 사용</h2>
-          <div class="my-pairing"><span id="my-pair-code-label">내 페어링 코드</span><output id="my-pair-code" aria-labelledby="my-pair-code-label" aria-live="polite"></output><button id="new-my-pair-code" type="button" class="secondary" hidden="">새 코드 받기</button></div>
-          <form id="pair-form" class="join-form pair-form" novalidate=""><label for="pair-code" class="sr-only">다른 기기의 코드 입력</label><input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="다른 기기의 코드 입력"><button class="secondary">연결</button></form>
+          <header class="pair-dialog-header">
+            <h2 id="pair-dialog-title">페어링 코드 사용</h2>
+            <button id="close-pair-code" class="quiet pair-close" type="button" aria-label="닫기" autofocus=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+          </header>
+          <div class="my-pairing">
+            <span class="pair-code-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m10 4-3 16m10-16-3 16M5 9h15M4 15h15"></path></svg></span>
+            <div class="pair-own">
+              <span id="my-pair-code-label">내 페어링 코드</span>
+              <output id="my-pair-code" aria-labelledby="my-pair-code-label" aria-live="polite" hidden=""></output>
+              <p id="my-pair-code-status" role="status">페어링 코드를 가져오는 중…</p>
+              <button id="new-my-pair-code" class="quiet" type="button" hidden="">새 코드 받기</button>
+            </div>
+          </div>
+          <form id="pair-form" class="join-form pair-form" novalidate="">
+            <label for="pair-code">다른 기기의 코드 입력</label>
+            <input id="pair-code" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="123 456">
+            <button class="primary">연결</button>
+          </form>
           <p id="pair-error" class="error-line" role="alert" hidden=""></p>
-          <button id="close-pair-code" type="button" class="quiet">닫기</button>
         </dialog>
         <span class="connection-state" id="connection-label" role="status">연결되지 않음</span>
         <div id="room-details" class="room-details" aria-label="연결 상태" hidden="">
