@@ -13,6 +13,7 @@
   <a href="https://rerechuan.com/?lang=zh-CN">打开网页版</a> ·
   <a href="https://rerechuan.com/how-to-use.html">图文使用说明</a> ·
   <a href="docs/desktop.zh-CN.md"><strong>桌面版下载</strong></a> ·
+  <a href="CHANGELOG.md">更新日志</a> ·
   <a href="https://github.com/JiuLaoBenSou/rere-transfer-web/issues/new/choose">反馈问题</a>
 </p>
 
