@@ -1,4 +1,13 @@
 export default {
+  "热热传已在另一个标签页打开": "WarmDrop ist bereits in einem anderen Tab geöffnet",
+  "请在原标签页接收文件。关闭原标签页后，此页会自动接管。": "Empfange Dateien im ursprünglichen Tab. Sobald du ihn schließt, übernimmt dieser Tab.",
+  "此网页已暂停接收": "Dateiempfang im Browser pausiert",
+  "你可以在热热传桌面版收发文件。": "Du kannst Dateien in der WarmDrop-Desktop-App senden und empfangen.",
+  "恢复网页接收": "Empfang im Browser fortsetzen",
+  "用桌面版接收": "In der Desktop-App empfangen",
+  "在另一台设备打开热热传，保持两端连接同一网络。": "Öffne WarmDrop auf einem zweiten Gerät im selben Netzwerk.",
+  "请确认两端在同一局域网，再点「重新连接」。": "Verbinde beide Geräte mit demselben lokalen Netzwerk und wähle dann „Erneut verbinden“.",
+  "软件更新": "Software-Updates",
   "正在获取配对码…": "Kopplungscode wird geladen…",
   "检查更新": "Nach Updates suchen",
   "正在检查更新…": "Updates werden gesucht…",

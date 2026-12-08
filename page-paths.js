@@ -1,4 +1,4 @@
-import {supportedLanguages,languageEntryFile} from './locales.js?v=pair-dialog2';
+import {supportedLanguages,languageEntryFile} from './locales.js?v=webreceive1';
 export const sitePages=['about','contact','privacy','how-to-use'];
 export function pageName(pathname){
  const name=pathname.split('/').pop();

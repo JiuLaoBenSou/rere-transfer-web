@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="iPhone・AndroidとWindows・Mac間で写真、動画、ファイルを無料転送。同じWi-FiやLANでブラウザを開き、QRコードかペアリングコードで接続。アプリ・登録不要。接続にはインターネットを使い、ファイルは端末間で直接転送します。">
   <title>スマホとパソコンのファイル転送｜無料・アプリ不要 - WarmDrop</title><link rel="canonical" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=pair-dialog2"><script type="module" src="./workspace.js?v=pair-dialog2"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=webreceive1"><script type="module" src="./workspace.js?v=webreceive1"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -16,12 +16,22 @@
     <header class="topbar"><a class="brand" href="./ja.html"><img class="logo-dark" src="./rere-symbol.svg" alt="WarmDrop" width="40" height="40" style="width:40px"><img class="logo-light" src="./rere-symbol.svg" alt="WarmDrop" width="40" height="40" style="width:40px"><span class="brand-wordmark">WarmDrop</span></a><div class="design-controls" hidden=""><a href="./styles.html">スタイルギャラリー</a><label for="theme-select" class="sr-only">ページのスタイル</label><select id="theme-select"><option value="warm">01 フレンドリー</option><option value="minimal">02 ミニマル</option><option value="studio">03 スタジオ</option><option value="privacy">04 プライベート</option><option value="bold">05 ボールド</option><option value="ember">残り火・ドラフト</option></select></div><a class="site-feedback" href="./contact-ja.html" target="_blank" rel="noopener">フィードバック</a><a class="site-help" href="./how-to-use-ja.html" target="_blank" rel="noopener">使い方</a></header>
     <main>
       <section class="intro"><h1><span>スマホとパソコンで</span> <span>ファイルを転送。</span></h1><p>iPhone・Android・Windows・Mac間で写真、動画、ファイル、テキストを共有。無料、アプリも登録も不要。<br>ペアリングにはインターネット接続が必要です。ファイルは同じLAN内の端末間で直接転送し、サーバーにはアップロードしません。</p><canvas id="transfer-mark" class="transfer-mark" width="272" height="112" aria-hidden="true"></canvas></section>
+      <section id="tab-standby" class="web-standby" role="status" hidden="">
+        <h2>別のタブで WarmDrop を開いています</h2>
+        <p>元のタブでファイルを受信できます。元のタブを閉じると、このタブに切り替わります。</p>
+      </section>
+      <section id="desktop-standby" class="web-standby" hidden="">
+        <h2>ブラウザーでの受信を一時停止しました</h2>
+        <p>WarmDrop のデスクトップアプリでファイルを送受信できます。</p>
+        <button id="resume-web" type="button" class="primary">ブラウザーでの受信を再開</button>
+      </section>
       <section id="nearby-panel" class="nearby-panel" aria-labelledby="nearby-heading" hidden="">
         <div class="nearby-header"><h2 id="nearby-heading">近くのデバイス</h2><span id="nearby-self"></span><button id="nearby-visibility" class="quiet" aria-pressed="false">近くの検索をオフ</button></div>
         <div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
-        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">近くのデバイスを接続する</h2><p>最大 6 件の受信先 · 同じネットワーク</p></div></div>
+        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">近くのデバイスを接続する</h2><p>同じネットワークにつないだ別の端末で WarmDrop を開いてください。</p></div></div>
+        <button id="show-web-qr" type="button" class="primary">スマートフォンでスキャン</button>
         <button id="show-pair-code" type="button" class="secondary">ペアリングコードを使う</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
           <header class="pair-dialog-header">
@@ -58,6 +68,7 @@
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
         <details class="join-link-option"><summary>接続リンクを使う</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">接続リンク</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="接続リンクを貼り付け"><button class="secondary">接続</button></form></details>
+        <button id="standby-for-desktop" type="button" class="quiet" hidden="">デスクトップアプリで受信</button>
       </section>
       <p id="compatibility-note" class="prototype-note">スマホとパソコンでファイル転送。iPhoneとWindowsに対応。同じLANで、アプリ不要。</p>
       <p id="room-error" class="error-line" role="alert" hidden=""></p>

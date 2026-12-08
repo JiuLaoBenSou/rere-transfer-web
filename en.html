@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Transfer photos and files from iPhone to PC, or share with Android and Mac on the same network. Free, no app or signup. Pairing needs internet.">
   <title>Free File Transfer Between Phone &amp; PC — No App | WarmDrop</title><link rel="canonical" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=pair-dialog2"><script type="module" src="./workspace.js?v=pair-dialog2"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=webreceive1"><script type="module" src="./workspace.js?v=webreceive1"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -16,12 +16,22 @@
     <header class="topbar"><a class="brand" href="./en.html"><img class="logo-dark" src="./rere-symbol.svg" alt="WarmDrop" width="40" height="40" style="width:40px"><img class="logo-light" src="./rere-symbol.svg" alt="WarmDrop" width="40" height="40" style="width:40px"><span class="brand-wordmark">WarmDrop</span></a><div class="design-controls" hidden=""><a href="./styles.html">Style gallery</a><label for="theme-select" class="sr-only">Page style</label><select id="theme-select"><option value="warm">01 Friendly</option><option value="minimal">02 Minimal</option><option value="studio">03 Studio</option><option value="privacy">04 Private</option><option value="bold">05 Bold</option><option value="ember">Ember · Draft</option></select></div><a class="site-feedback" href="./contact-en.html" target="_blank" rel="noopener">Feedback</a><a class="site-help" href="./how-to-use-en.html" target="_blank" rel="noopener">How to use</a></header>
     <main>
       <section class="intro"><h1><span>Transfer files</span> <span>between phone and PC.</span></h1><p>Send photos, videos, documents and text between iPhone, Android, Windows and Mac. Free, with no app or signup.<br>Pairing needs internet. Files go directly between devices on the same local network, without server uploads.</p><canvas id="transfer-mark" class="transfer-mark" width="272" height="112" aria-hidden="true"></canvas></section>
+      <section id="tab-standby" class="web-standby" role="status" hidden="">
+        <h2>WarmDrop is open in another tab</h2>
+        <p>Use the original tab to receive files. This tab takes over when you close it.</p>
+      </section>
+      <section id="desktop-standby" class="web-standby" hidden="">
+        <h2>Receiving is paused on the web</h2>
+        <p>You can send and receive files in the WarmDrop desktop app.</p>
+        <button id="resume-web" type="button" class="primary">Resume receiving on the web</button>
+      </section>
       <section id="nearby-panel" class="nearby-panel" aria-labelledby="nearby-heading" hidden="">
         <div class="nearby-header"><h2 id="nearby-heading">Nearby devices</h2><span id="nearby-self"></span><button id="nearby-visibility" class="quiet" aria-pressed="false">Turn off nearby discovery</button></div>
         <div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
-        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Connect nearby devices</h2><p>Up to 6 receiving endpoints · Same network</p></div></div>
+        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Connect nearby devices</h2><p>Open WarmDrop on another device and keep both on the same network.</p></div></div>
+        <button id="show-web-qr" type="button" class="primary">Scan with phone</button>
         <button id="show-pair-code" type="button" class="secondary">Use pairing code</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
           <header class="pair-dialog-header">
@@ -58,6 +68,7 @@
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
         <details class="join-link-option"><summary>Use a connection link</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">Connection link</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="Paste a connection link"><button class="secondary">Connect</button></form></details>
+        <button id="standby-for-desktop" type="button" class="quiet" hidden="">Receive in the desktop app</button>
       </section>
       <p id="compatibility-note" class="prototype-note">Transfer files between phone and PC, including iPhone and Windows. Same local network. No app to install.</p>
       <p id="room-error" class="error-line" role="alert" hidden=""></p>

@@ -1,5 +1,5 @@
-import {t,getLanguage} from './i18n.js?v=pair-dialog2';
-import {supportedLanguages,languageEntryFile} from './locales.js?v=pair-dialog2';
+import {t,getLanguage} from './i18n.js?v=webreceive1';
+import {supportedLanguages,languageEntryFile} from './locales.js?v=webreceive1';
 // Codex / 2026-10-26. Project path and signaling service are independent.
 const publicAppURL = () => globalThis.document?.documentElement?.dataset.publicAppUrl;
 export const appBaseURL = () => new URL('./', publicAppURL() || globalThis.location.href);

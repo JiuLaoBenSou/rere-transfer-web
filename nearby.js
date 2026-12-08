@@ -69,7 +69,7 @@ export class NearbyClient {
     this.active = false;
     this.closeUpdates();
     clearTimeout(this.timer);
-    Promise.resolve(this.pending).then(()=>{if(!this.active) return this.request('leave',{}, {keepalive:true});}).catch(()=>{});
+    return Promise.resolve(this.pending).then(()=>{if(!this.active) return this.request('leave',{}, {keepalive:true});}).catch(()=>{});
   }
   closeUpdates() {
     const socket = this.updates;

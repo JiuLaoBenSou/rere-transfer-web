@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Envie fotos, vídeos e arquivos entre iPhone, Android, Windows e Mac na mesma rede Wi-Fi ou local. Grátis, sem app nem cadastro. A conexão entre dispositivos requer internet.">
   <title>Transferir arquivos entre celular e PC grátis | WarmDrop</title><link rel="canonical" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=pair-dialog2"><script type="module" src="./workspace.js?v=pair-dialog2"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=webreceive1"><script type="module" src="./workspace.js?v=webreceive1"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -16,12 +16,22 @@
     <header class="topbar"><a class="brand" href="./pt.html"><img class="logo-dark" src="./rere-symbol.svg" alt="WarmDrop" width="40" height="40" style="width:40px"><img class="logo-light" src="./rere-symbol.svg" alt="WarmDrop" width="40" height="40" style="width:40px"><span class="brand-wordmark">WarmDrop</span></a><div class="design-controls" hidden=""><a href="./styles.html">Galeria de estilos</a><label for="theme-select" class="sr-only">Estilo de página</label><select id="theme-select"><option value="warm">01 Amigável</option><option value="minimal">02 Mínimo</option><option value="studio">03 Estúdio</option><option value="privacy">04 Privado</option><option value="bold">05 Negrito</option><option value="ember">Brasa · Rascunho</option></select></div><a class="site-feedback" href="./contact-pt.html" target="_blank" rel="noopener">Enviar opinião</a><a class="site-help" href="./how-to-use-pt.html" target="_blank" rel="noopener">Como usar</a></header>
     <main>
       <section class="intro"><h1><span>Transfira arquivos</span> <span>entre celular e PC.</span></h1><p>Compartilhe fotos, vídeos, documentos e texto entre iPhone, Android, Windows e Mac. Grátis, sem instalar apps nem criar conta.<br>A conexão inicial precisa de internet. Os arquivos passam diretamente entre dispositivos na mesma rede local, sem envio ao servidor.</p><canvas id="transfer-mark" class="transfer-mark" width="272" height="112" aria-hidden="true"></canvas></section>
+      <section id="tab-standby" class="web-standby" role="status" hidden="">
+        <h2>O WarmDrop está aberto em outra aba</h2>
+        <p>Receba arquivos na aba original. Esta aba assume quando você fechá-la.</p>
+      </section>
+      <section id="desktop-standby" class="web-standby" hidden="">
+        <h2>O recebimento na web está pausado</h2>
+        <p>Você pode enviar e receber arquivos no aplicativo WarmDrop para desktop.</p>
+        <button id="resume-web" type="button" class="primary">Retomar o recebimento na web</button>
+      </section>
       <section id="nearby-panel" class="nearby-panel" aria-labelledby="nearby-heading" hidden="">
         <div class="nearby-header"><h2 id="nearby-heading">Dispositivos próximos</h2><span id="nearby-self"></span><button id="nearby-visibility" class="quiet" aria-pressed="false">Desativar busca por perto</button></div>
         <div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
-        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Conectar dispositivos próximos</h2><p>Até 6 pontos de recepção · Mesma rede</p></div></div>
+        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">Conectar dispositivos próximos</h2><p>Abra o WarmDrop em outro dispositivo conectado à mesma rede.</p></div></div>
+        <button id="show-web-qr" type="button" class="primary">Ler QR com o celular</button>
         <button id="show-pair-code" type="button" class="secondary">Usar código de pareamento</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
           <header class="pair-dialog-header">
@@ -58,6 +68,7 @@
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
         <details class="join-link-option"><summary>Usar link de conexão</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">Link de conexão</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="Cole o link de conexão"><button class="secondary">Conectar</button></form></details>
+        <button id="standby-for-desktop" type="button" class="quiet" hidden="">Receber no aplicativo para desktop</button>
       </section>
       <p id="compatibility-note" class="prototype-note">Transfira arquivos entre celular e PC, incluindo iPhone e Windows. Na mesma rede local, sem instalar apps.</p>
       <p id="room-error" class="error-line" role="alert" hidden=""></p>

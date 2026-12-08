@@ -1,4 +1,13 @@
 export default {
+  "热热传已在另一个标签页打开": "WarmDrop is open in another tab",
+  "请在原标签页接收文件。关闭原标签页后，此页会自动接管。": "Use the original tab to receive files. This tab takes over when you close it.",
+  "此网页已暂停接收": "Receiving is paused on the web",
+  "你可以在热热传桌面版收发文件。": "You can send and receive files in the WarmDrop desktop app.",
+  "恢复网页接收": "Resume receiving on the web",
+  "用桌面版接收": "Receive in the desktop app",
+  "在另一台设备打开热热传，保持两端连接同一网络。": "Open WarmDrop on another device and keep both on the same network.",
+  "请确认两端在同一局域网，再点「重新连接」。": "Connect both devices to the same local network, then select Reconnect.",
+  "软件更新": "Software updates",
   "正在获取配对码…": "Getting your pairing code…",
   "检查更新": "Check for updates",
   "正在检查更新…": "Checking for updates…",

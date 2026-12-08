@@ -1,2 +1,2 @@
-import {initPage} from './i18n.js?v=pair-dialog2';
+import {initPage} from './i18n.js?v=webreceive1';
 initPage();

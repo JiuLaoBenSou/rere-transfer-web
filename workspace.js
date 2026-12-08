@@ -1,6 +1,6 @@
 import {UsageReporter} from './usage.js?v=streamhash2';
 import {drawQR} from './vendor/reference/qr.js?v=streamhash2';
-import {t,initPage,getLanguage} from './i18n.js?v=pair-dialog2';
+import {t,initPage,getLanguage} from './i18n.js?v=webreceive1';
 // Codex / 2026-10-25. Local controller. File/text bytes use the DataChannel only.
 import { TransferSession } from './transfer.js?v=streamhash2';
 import { archiveBundle, bundleHint, isFinalCutBundle, MAX_PACKED_BYTES } from './final-cut-bundle.js?v=streamhash2';
@@ -11,18 +11,22 @@ import { GroupLink } from './group-link.js?v=inbox1';
 import { RoomTransfers } from './room-transfers.js?v=streamhash2';
 import { createTransferMark } from './transfer-mark.js?v=streamhash2';
 import { apiURL, appBaseURL, inviteURL, readInvite } from './app-config.js?v=streamhash2';
-import { languageEntryFile } from './locales.js?v=pair-dialog2';
-import { deviceLabel, DeviceProfile } from './device-profile.js?v=streamhash2';
+import { languageEntryFile } from './locales.js?v=webreceive1';
+import { deviceKind, deviceLabel, DeviceProfile } from './device-profile.js?v=streamhash2';
 import { RoomChat } from './room-chat.js?v=streamhash2';
 import { RoomFiles } from './room-files.js?v=streamhash2';
 import { randomId } from './id.js?v=streamhash2';
 import { imageType, imageAsPng, copyImage } from './image-preview.js?v=streamhash2';
 import { useNativeDownload, nativeImageCopyAvailable, copyNativeImage } from './native-file.js?v=streamhash2';
 import { InboxActions } from './inbox-actions.js?v=streamhash2';
-import { NearbyClient } from './nearby.js?v=inbox1';
+import { NearbyClient } from './nearby.js?v=webreceive1';
 initPage();
 const $ = selector => document.querySelector(selector);
 const desktopApp = document.body.classList.contains('desktop-app');
+const WEB_STANDBY = 'rere-web-standby-v1';
+let activeTab = desktopApp || !navigator.locks;
+let webStandby = false;
+let leavingNearby;
 const joinForm = $('#join-form');
 const joinLink = $('#join-link');
 const inviteLink = $('#invite-link');
@@ -106,6 +110,8 @@ function scheduleAutoSend() {
   });
 }
 function controls() {
+  const desktopStandby = $('#standby-for-desktop');
+  if (desktopStandby) desktopStandby.disabled = state.roomBusy || nearbyAction || !!state.room;
   if (joinForm) {
     joinForm.querySelector('button').disabled = state.roomBusy || !!state.room;
     joinLink.disabled = state.roomBusy || !!state.room;
@@ -195,13 +201,13 @@ async function preparePairOffer() {
   }
 }
 function beginDiscovery() {
-  if (!window.RTCPeerConnection || !isSecureContext) return;
+  if (!activeTab || webStandby || !window.RTCPeerConnection || !isSecureContext) return;
   nearby.start();
   if (nearby.autoConnect) schedulePairFallback();
 }
 function showPairDialog(preferCode = true) {
   const dialog = $('#pair-dialog');
-  if (dialog.open) return;
+  if (!activeTab || webStandby || dialog.open) return;
   clearTimeout(pairFallbackTimer);
   nearby.pairing = preferCode;
   nearby.refresh();
@@ -211,10 +217,11 @@ function showPairDialog(preferCode = true) {
 function schedulePairFallback(room = null) {
   clearTimeout(pairFallbackTimer);
   pairFallbackTimer = setTimeout(async () => {
-    if (room !== state.room || state.connected || document.hidden || state.roomBusy || state.busy || state.session?.incoming) return;
+    if (!activeTab || webStandby || room !== state.room || state.connected || document.hidden || state.roomBusy || state.busy || state.session?.incoming) return;
+    if (qrDialog.open) { schedulePairFallback(room); return; }
     if (desktopApp) {
       if (!room && (nearby.error || !navigator.onLine)) return;
-      if (qrDialog.open || $('#app-menu').open) { schedulePairFallback(room); return; }
+      if ($('#app-menu').open) { schedulePairFallback(room); return; }
     }
     if (room) {
       try { await api(roomPath(room), {method:'DELETE'}); }
@@ -229,9 +236,10 @@ function schedulePairFallback(room = null) {
 async function discoveryOperation(task) {
   if (nearbyAction || state.room || state.roomBusy) return;
   nearbyAction = true;
+  controls();
   try { await task(); }
   catch (failure) { error(failure.message); }
-  finally { nearbyAction = false; renderNearby(); nearby.refresh(); }
+  finally { nearbyAction = false; controls(); renderNearby(); nearby.refresh(); }
 }
 function renderNearby() {
   const panel = $('#nearby-panel');
@@ -274,7 +282,7 @@ function renderNearby() {
     }
   }
   const status = nearby.hidden || state.room ? ''
-    : nearby.error && desktopApp ? t('连接服务暂时不可用，请重试。')
+    : nearby.error ? t('连接服务暂时不可用，请重试。')
     : t('正在查找同一网络上的设备…');
   const view = JSON.stringify([peers,nearby.hidden,status,getLanguage()]);
   if (view === nearbyView) return;
@@ -677,7 +685,7 @@ function renderDevices(peers = state.link?.members || [], edges = state.link?.ed
   const retrying = peers.some(peer=>{const edge=edges.get(peer.peerId);return edge?.pc&&edge.failedPeer===edge.pc;});
   connection(connected ? t('已直连 {{count}} 个接收端', {count:connected}) : blocked ? t('直连未成功') : retrying ? t('正在重新连接…') : peers.length ? t('正在直连…') : t('等待设备加入'), connected > 0, !connected && blocked);
   $('#connection-detail').textContent = '';
-  if (!connected && peers.length && [...edges.values()].some(edge => edge.blocked)) $('#signal-note').textContent = t('暂时未能连接，请稍后重试。');
+  if (!connected && peers.length && [...edges.values()].some(edge => edge.blocked)) $('#signal-note').textContent = t('请确认两端在同一局域网，再点「重新连接」。');
 }
 async function enter(room) {
   let connectedOnce = false;
@@ -792,7 +800,7 @@ function cleanup(label = t('尚未连接'), rediscover = false) {
   const url = new URL(location.href); url.searchParams.delete('group'); url.searchParams.delete('room'); url.hash = ''; history.replaceState(null, '', url);
 }
 async function roomAction(action) {
-  if (state.roomBusy || state.room) return;
+  if (!activeTab || webStandby || state.roomBusy || state.room) return;
   state.roomBusy = true; error(); controls();
   try {
     if (!window.RTCPeerConnection || !globalThis.crypto?.getRandomValues) throw new Error(t('此浏览器不支持直连传输，请使用新版 Edge、Chrome 或 Safari。'));
@@ -889,23 +897,27 @@ async function copyText(text, button) {
 }
 const copyLink = $('#copy-link');
 copyLink.addEventListener('click', () => copyText(desktopApp ? qrDialog.dataset.link : inviteLink.value, copyLink));
-$('#show-qr').addEventListener('click', async () => {
+async function showPhoneQR() {
+  if (!activeTab || webStandby || qrDialog.open) return;
   const invitation = inviteLink.value;
-  if (!invitation && !desktopApp) return;
   try {
-    const href = invitation || new URL(languageEntryFile(getLanguage()) || './', appBaseURL()).href;
+    const home = new URL(languageEntryFile(getLanguage()) || './', appBaseURL());
+    if (!desktopApp) home.searchParams.set('theme',document.body.dataset.theme);
+    const href = invitation || home.href;
     const canvas = document.createElement('canvas');
     await drawQR(canvas, href);
     $('#qr-image').src = canvas.toDataURL('image/png');
+    qrDialog.dataset.link = href;
     if (desktopApp) {
-      qrDialog.dataset.link = href;
       $('[data-desktop-copy="phoneOpen"]').hidden = Boolean(invitation);
       $('[data-desktop-copy="phoneJoin"]').hidden = !invitation;
     }
     qrDialog.showModal();
   }
   catch (e) { error(e.message); }
-});
+}
+$('#show-qr').addEventListener('click', showPhoneQR);
+$('#show-web-qr')?.addEventListener('click', showPhoneQR);
 if (!desktopApp) qrDialog.querySelector('button').addEventListener('click', () => qrDialog.close());
 $('#copy-dialog button').addEventListener('click', () => $('#copy-dialog').close());
 window.addEventListener('beforeunload', event => { if (state.busy || state.session?.incoming) { event.preventDefault(); event.returnValue = ''; } });
@@ -918,17 +930,83 @@ window.addEventListener('pagehide', () => {
 });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 $('#text-draft').value = ''; $('#files').value = ''; controls();
-let inviteRoom; try { inviteRoom = readInvite(location.href)?.roomId; } catch (failure) { error(failure.message); }
-let savedRoom;
-try { const saved = JSON.parse(sessionStorage.getItem(ROOM_CACHE)); if (saved?.resumeId === history.state?.rereResume && saved?.room?.roomId === inviteRoom && (saved.room.group&&saved.room.expiresAt===null||saved.room.expiresAt > Date.now())) savedRoom = saved.room; } catch {}
-if (savedRoom) roomAction(async () => {
-  state.room = savedRoom;
-  try { const restored = await (await api(roomPath(savedRoom) + '/resume', { method: 'POST', data: savedRoom.group ? profile.joinData(savedRoom.roomId) : {} })).json(); state.room = null; await enter(restored); }
-  catch (failure) { const invite = location.href; state.room = null; const staleAutoRoom = savedRoom.localOnly && [401, 404].includes(failure.status); cleanup(t('尚未连接'), staleAutoRoom); if (staleAutoRoom) return; if (failure.status === 401 && savedRoom.role === 'guest') await openInitialInvite(invite); else throw failure; }
-});
-else if (inviteRoom) roomAction(() => openInitialInvite(location.href));
-else beginDiscovery();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { nearby.refresh(); if (!state.connected && (state.room?.localOnly || (!state.room && nearby.autoConnect))) schedulePairFallback(state.room); } });
+function openWorkspace() {
+  let inviteRoom; try { inviteRoom = readInvite(location.href)?.roomId; } catch (failure) { error(failure.message); }
+  let savedRoom;
+  try { const saved = JSON.parse(sessionStorage.getItem(ROOM_CACHE)); if (saved?.resumeId === history.state?.rereResume && saved?.room?.roomId === inviteRoom && (saved.room.group&&saved.room.expiresAt===null||saved.room.expiresAt > Date.now())) savedRoom = saved.room; } catch {}
+  if (savedRoom) roomAction(async () => {
+    state.room = savedRoom;
+    try { const restored = await (await api(roomPath(savedRoom) + '/resume', { method: 'POST', data: savedRoom.group ? profile.joinData(savedRoom.roomId) : {} })).json(); state.room = null; await enter(restored); }
+    catch (failure) { const invite = location.href; state.room = null; const staleAutoRoom = savedRoom.localOnly && [401, 404].includes(failure.status); cleanup(t('尚未连接'), staleAutoRoom); if (staleAutoRoom) return; if (failure.status === 401 && savedRoom.role === 'guest') await openInitialInvite(invite); else throw failure; }
+  });
+  else if (inviteRoom) roomAction(() => openInitialInvite(location.href));
+  else beginDiscovery();
+}
+
+function renderWebStandby() {
+  const mode = !activeTab ? 'tab' : webStandby ? 'desktop' : '';
+  document.body.toggleAttribute('data-web-standby', Boolean(mode));
+  $('#tab-standby').hidden = mode !== 'tab';
+  $('#desktop-standby').hidden = mode !== 'desktop';
+}
+
+if (desktopApp || !$('#tab-standby')) {
+  // Earlier desktop builds ship their own workspace markup.
+  activeTab = true;
+  openWorkspace();
+} else {
+  const waiting = new AbortController();
+  let releaseTab;
+  webStandby = profile.read().webStandby === true;
+  const standbyButton = $('#standby-for-desktop');
+  standbyButton.hidden = !['Windows','Mac'].includes(deviceKind());
+  standbyButton.addEventListener('click', () => {
+    if (state.room || state.roomBusy || nearbyAction) return;
+    webStandby = true;
+    profile.save({...profile.read(),webStandby:true});
+    clearTimeout(pairFallbackTimer);
+    discardPairOffer();
+    leavingNearby = nearby.stop();
+    renderWebStandby();
+  });
+  $('#resume-web').addEventListener('click', async event => {
+    event.currentTarget.disabled = true;
+    const button = event.currentTarget;
+    await leavingNearby;
+    webStandby = false;
+    profile.save({...profile.read(),webStandby:false});
+    nearby.resumeDiscovery();
+    renderWebStandby();
+    button.disabled = false;
+    openWorkspace();
+  });
+  const startHere = () => {
+    activeTab = true;
+    webStandby = profile.read().webStandby === true;
+    renderWebStandby();
+    if (!webStandby) openWorkspace();
+  };
+  if (!navigator.locks) startHere();
+  else {
+    const hold = () => {
+      if (waiting.signal.aborted) return;
+      const lifetime = new Promise(resolve => { releaseTab = resolve; });
+      startHere();
+      return lifetime;
+    };
+    addEventListener('pagehide', () => { waiting.abort(); releaseTab?.(); }, {once:true});
+    const lockName = 'warmdrop-transfer-tab';
+    navigator.locks.request(lockName,{ifAvailable:true}, lock => {
+      if (lock) return hold();
+      if (!waiting.signal.aborted) renderWebStandby();
+    }).then(() => {
+      if (!activeTab && !waiting.signal.aborted) return navigator.locks.request(lockName,{signal:waiting.signal},hold);
+    }).catch(() => {
+      if (!waiting.signal.aborted && !activeTab) startHere();
+    });
+  }
+}
+document.addEventListener('visibilitychange', () => { if (activeTab && !webStandby && !document.hidden) { nearby.refresh(); if (!state.connected && (state.room?.localOnly || (!state.room && nearby.autoConnect))) schedulePairFallback(state.room); } });
 window.addEventListener('hashchange', () => {
   const params = new URLSearchParams(location.hash.slice(1)), id = params.get('group') || params.get('room');
   if (!id) return;

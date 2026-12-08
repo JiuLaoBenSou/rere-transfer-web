@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="免费手机电脑互传文件，支持 iPhone、安卓、Windows、Mac。同一 Wi-Fi 或局域网内扫码连接，免安装、免注册。联网配对，文件不上传服务器。">
   <title>手机电脑互传文件｜免费、免安装，同一 Wi-Fi 直传 - 热热传</title><link rel="canonical" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=pair-dialog2"><script type="module" src="./workspace.js?v=pair-dialog2"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=webreceive1"><script type="module" src="./workspace.js?v=webreceive1"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -16,12 +16,22 @@
     <header class="topbar"><a class="brand" href="./"><img class="logo-dark" src="./rere-logo-dark.svg" alt="热热传" width="147" height="48"><img class="logo-light" src="./rere-logo-light.svg" alt="热热传" width="147" height="48"></a><div class="design-controls" hidden=""><a href="./styles.html">五种风格</a><label for="theme-select" class="sr-only">页面风格</label><select id="theme-select"><option value="warm">01 亲切工具</option><option value="minimal">02 极简白</option><option value="studio">03 创作工作台</option><option value="privacy">04 安静深色</option><option value="bold">05 鲜明品牌</option><option value="ember">炉火暖色 · 试稿</option></select></div><a class="site-feedback" href="./contact.html" target="_blank" rel="noopener">反馈问题</a><a class="site-help" href="./how-to-use.html" target="_blank" rel="noopener">使用说明</a></header>
     <main>
       <section class="intro"><h1><span>手机电脑互传文件，</span> <span>打开网页就能传。</span></h1><p>iPhone、安卓、Windows、Mac 互传照片、视频和文件，免费、免安装、免注册。<br>配对需要联网，文件在同一局域网内直传，不上传服务器。</p><canvas id="transfer-mark" class="transfer-mark" width="272" height="112" aria-hidden="true"></canvas></section>
+      <section id="tab-standby" class="web-standby" role="status" hidden="">
+        <h2>热热传已在另一个标签页打开</h2>
+        <p>请在原标签页接收文件。关闭原标签页后，此页会自动接管。</p>
+      </section>
+      <section id="desktop-standby" class="web-standby" hidden="">
+        <h2>此网页已暂停接收</h2>
+        <p>你可以在热热传桌面版收发文件。</p>
+        <button id="resume-web" type="button" class="primary">恢复网页接收</button>
+      </section>
       <section id="nearby-panel" class="nearby-panel" aria-labelledby="nearby-heading" hidden="">
         <div class="nearby-header"><h2 id="nearby-heading">附近设备</h2><span id="nearby-self"></span><button id="nearby-visibility" class="quiet" aria-pressed="false">关闭附近发现</button></div>
         <div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
-        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">连接身边的设备</h2><p>最多 6 个接收端 · 同一网络</p></div></div>
+        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">连接身边的设备</h2><p>在另一台设备打开热热传，保持两端连接同一网络。</p></div></div>
+        <button id="show-web-qr" type="button" class="primary">手机扫码</button>
         <button id="show-pair-code" type="button" class="secondary">使用配对码</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
           <header class="pair-dialog-header">
@@ -58,6 +68,7 @@
           <p id="signal-note" role="status"></p><p id="resume-note" role="status"></p>
         </div>
         <details class="join-link-option"><summary>使用连接链接</summary><form id="join-form" class="join-form" novalidate=""><label for="join-link" class="sr-only">连接链接</label><input id="join-link" type="url" maxlength="2048" autocomplete="off" placeholder="粘贴连接链接"><button class="secondary">连接</button></form></details>
+        <button id="standby-for-desktop" type="button" class="quiet" hidden="">用桌面版接收</button>
       </section>
       <p id="compatibility-note" class="prototype-note">手机电脑互传文件，支持 iPhone 与 Windows。同一局域网，免安装。</p>
       <p id="room-error" class="error-line" role="alert" hidden=""></p>

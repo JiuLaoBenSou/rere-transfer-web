@@ -33,6 +33,11 @@ body.has-room .intro h1,body[data-theme=ember].has-room .intro h1{font-size:28px
 body.has-room .transfer-mark,body[data-theme=ember].has-room .transfer-mark{width:160px;height:66px;top:4px;right:20px}
 body.has-room .join-link-option{display:none}#device-name{width:100%;margin:12px 0}#name-error{color:var(--accent)}
 body.has-room .connect-bar>.room-title,body.has-room #show-pair-code{display:none}
+body.has-room #show-web-qr, body.has-room #standby-for-desktop { display:none; }
+.web-standby { display:grid; justify-items:start; gap:10px; padding:20px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); }
+.web-standby p { color:var(--muted); font-size:14px; line-height:1.6; }
+body[data-web-standby] main > :not(.intro, .web-standby) { display:none; }
+body #standby-for-desktop { font-size:12px; }
 body #pair-dialog { width: min(390px, calc(100% - 28px)); max-width: none; padding: clamp(16px, 4vw, 24px); text-align: start; border-radius: 14px; box-shadow: 0 18px 56px #09060455; }
 .pair-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
 body #pair-dialog h2 { font-size: 19px; margin: 0; }
