@@ -113,6 +113,12 @@ Windows x64、macOS Apple 芯片、macOS Intel。 [发布页与安装包](https:
 
 这些改动通过 GitHub Pages 发布，按上线阶段记录。 [网页发布历史](https://github.com/JiuLaoBenSou/rere-transfer-web/commits/gh-pages/)
 
+### webreceive1 · 2026-12-09
+
+1. 未连接时即可在首屏打开手机二维码。
+2. 同一浏览器中只保留一个接收标签页。关闭接收页后，等待中的标签页自动接管。
+3. Windows 与 Mac 网页新增「用桌面版接收」。开启后网页暂停连接，点「恢复网页接收」可重新使用。
+
 ### 2026-12-08 至 12-09
 
 1. 加入收件选择、批量 ZIP 下载和掉线后自动发现。
