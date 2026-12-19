@@ -111,6 +111,14 @@ Windows x64、macOS Apple 芯片、macOS Intel。 [发布页与安装包](https:
 
 ## 网页版后续更新
 
+### firstfile1 · 2026-12-20
+
+1. 增加英文 [iPhone 照片传 Windows](https://rerechuan.com/transfer-photos-from-iphone-to-pc.html) 页面，可直接传文件，附照片选择、保存和 HEIC 查看说明。
+2. 电脑端直接显示可放大的二维码，手机端提示在电脑上打开热热传，保留同网自动发现。
+3. 未找到设备时在原位置提示输入配对码，不再自动弹窗打断操作。
+4. 九种语言同步更新引导和隐私政策。按页面匿名统计打开、连接和首次传输成功，区分测试流量，不记录文件名、内容或搜索词。
+
+
 这些改动通过 GitHub Pages 发布，按上线阶段记录。 [网页发布历史](https://github.com/JiuLaoBenSou/rere-transfer-web/commits/gh-pages/)
 
 ### webreceive1 · 2026-12-09
