@@ -1,4 +1,10 @@
 export default {
+  "还没找到对方？在两端点「使用配对码」。": "Ainda não encontrou o outro dispositivo? Use o código de pareamento nos dois.",
+  "在电脑上打开": "Abra no computador",
+  "手机和电脑连入同一网络，保持两个页面打开。": "Conecte os dois dispositivos à mesma rede e mantenha as páginas abertas.",
+  "用手机相机扫码，或在另一台设备打开此网址。": "Escaneie com a câmera do celular ou abra este endereço no outro dispositivo.",
+  "网页按打开日期（UTC）、入口页面和来源类别（搜索、扫码或其他）汇总打开、连接及首次传输成功次数。每次打开页面使用新的随机标记，仅保存去重摘要，最多保留 30 天。不记录搜索词或来源网址。": "Contamos aberturas, conexões e primeiras transferências concluídas por data de abertura (UTC), página e origem (busca, QR ou outra). Cada abertura gera um identificador aleatório. Guardamos apenas seu resumo para evitar duplicações por até 30 dias. Não registramos buscas nem URLs de origem.",
+
   "热热传已在另一个标签页打开": "O WarmDrop está aberto em outra aba",
   "请在原标签页接收文件。关闭原标签页后，此页会自动接管。": "Receba arquivos na aba original. Esta aba assume quando você fechá-la.",
   "此网页已暂停接收": "O recebimento na web está pausado",

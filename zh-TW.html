@@ -3,7 +3,7 @@
   <meta name="referrer" content="no-referrer"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="免費手機電腦檔案傳輸工具，支援 iPhone、Android、Windows 和 Mac 互傳照片、影片、文件與文字。在同一 Wi-Fi 或區域網路開啟網頁，掃碼或輸入配對碼即可傳輸，免安裝、免註冊。配對需要連網，檔案在裝置間直接傳送，不上傳伺服器。">
   <title>手機電腦互傳檔案｜免費區域網路傳輸、免安裝 - 熱熱傳</title><link rel="canonical" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="zh-CN" href="https://rerechuan.com/"><link rel="alternate" hreflang="zh-TW" href="https://rerechuan.com/zh-TW.html"><link rel="alternate" hreflang="en" href="https://rerechuan.com/en.html"><link rel="alternate" hreflang="ja" href="https://rerechuan.com/ja.html"><link rel="alternate" hreflang="ko" href="https://rerechuan.com/ko.html"><link rel="alternate" hreflang="es" href="https://rerechuan.com/es.html"><link rel="alternate" hreflang="fr" href="https://rerechuan.com/fr.html"><link rel="alternate" hreflang="de" href="https://rerechuan.com/de.html"><link rel="alternate" hreflang="pt" href="https://rerechuan.com/pt.html"><link rel="alternate" hreflang="x-default" href="https://rerechuan.com/"><link rel="icon" href="./rere-symbol.svg">
-  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=webreceive1"><script type="module" src="./workspace.js?v=webreceive1"></script>
+  <link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./ember.css"><link rel="stylesheet" href="./workspace-v8.css?v=firstfile1"><script type="module" src="./workspace.js?v=firstfile1"></script>
 </head>
 <body data-theme="ember">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -13,7 +13,7 @@
   </defs></svg>
 
   <div class="app-shell">
-    <header class="topbar"><a class="brand" href="./zh-TW.html"><img class="logo-dark" src="./rere-symbol.svg" alt="熱熱傳" width="40" height="40" style="width:40px"><img class="logo-light" src="./rere-symbol.svg" alt="熱熱傳" width="40" height="40" style="width:40px"><span class="brand-wordmark">熱熱傳</span></a><div class="design-controls" hidden=""><a href="./styles.html">五種風格</a><label for="theme-select" class="sr-only">頁面風格</label><select id="theme-select"><option value="warm">01 親切工具</option><option value="minimal">02 極簡白</option><option value="studio">03 創作工作臺</option><option value="privacy">04 安靜深色</option><option value="bold">05 鮮明品牌</option><option value="ember">爐火暖色 · 試稿</option></select></div><a class="site-feedback" href="./contact-zh-TW.html" target="_blank" rel="noopener">問題回報</a><a class="site-help" href="./how-to-use-zh-TW.html" target="_blank" rel="noopener">使用說明</a></header>
+    <header class="topbar"><a class="brand" href="./zh-TW.html"><img class="logo-dark" src="./rere-symbol.svg" alt="熱熱傳" width="40" height="40" style="width:40px"><img class="logo-light" src="./rere-symbol.svg" alt="熱熱傳" width="40" height="40" style="width:40px"><span class="brand-wordmark">熱熱傳</span></a><div class="design-controls" hidden=""><label for="theme-select" class="sr-only">頁面風格</label><select id="theme-select"><option value="warm">01 親切工具</option><option value="minimal">02 極簡白</option><option value="studio">03 創作工作臺</option><option value="privacy">04 安靜深色</option><option value="bold">05 鮮明品牌</option><option value="ember">爐火暖色 · 試稿</option></select></div><a class="site-feedback" href="./contact-zh-TW.html" target="_blank" rel="noopener">問題回報</a><a class="site-help" href="./how-to-use-zh-TW.html" target="_blank" rel="noopener">使用說明</a></header>
     <main>
       <section class="intro"><h1><span>手機電腦互傳檔案，</span> <span>開啟網頁就能傳。</span></h1><p>免費互傳照片、影片、文件與文字。支援 iPhone、Android、Windows 和 Mac，免安裝、免註冊。<br>配對需要連網，檔案在同一區域網路內直傳，不上傳伺服器。</p><canvas id="transfer-mark" class="transfer-mark" width="272" height="112" aria-hidden="true"></canvas></section>
       <section id="tab-standby" class="web-standby" role="status" hidden="">
@@ -30,8 +30,9 @@
         <div id="nearby-list" class="nearby-list"></div><p id="nearby-status" role="status"></p>
       </section>
       <section class="connect-bar" aria-labelledby="room-heading">
-        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">連線身邊的裝置</h2><p>在另一個裝置開啟熱熱傳，讓兩端連上同一個網路。</p></div></div>
-        <button id="show-web-qr" type="button" class="primary">手機掃碼</button>
+        <div class="room-title"><svg class="small-icon" aria-hidden="true"><use href="#icon-link"></use></svg><div><h2 id="room-heading">連線身邊的裝置</h2><p>在另一個裝置開啟熱熱傳，讓兩端連上同一個網路。</p>
+        <p id="pair-hint" role="status" hidden="">還沒找到對方？在兩端選擇使用配對碼。</p></div></div>
+        <button id="show-web-qr" type="button" class="quiet"><canvas id="quick-qr" hidden="" aria-hidden="true"></canvas><span>手機掃碼</span></button>
         <button id="show-pair-code" type="button" class="secondary">使用配對碼</button>
         <dialog id="pair-dialog" aria-labelledby="pair-dialog-title">
           <header class="pair-dialog-header">

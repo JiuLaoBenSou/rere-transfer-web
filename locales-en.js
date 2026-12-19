@@ -1,4 +1,10 @@
 export default {
+  "还没找到对方？在两端点「使用配对码」。": "Still waiting? Select “Use pairing code” on both devices.",
+  "在电脑上打开": "Open on your computer",
+  "手机和电脑连入同一网络，保持两个页面打开。": "Connect both devices to the same network and keep both pages open.",
+  "用手机相机扫码，或在另一台设备打开此网址。": "Scan with your phone camera or open this address on another device.",
+  "网页按打开日期（UTC）、入口页面和来源类别（搜索、扫码或其他）汇总打开、连接及首次传输成功次数。每次打开页面使用新的随机标记，仅保存去重摘要，最多保留 30 天。不记录搜索词或来源网址。": "We count page opens, connections and first successful transfers by UTC opening date, page type and source category (search, QR or other). Each page load uses a new random token. Only a deduplication hash is kept for up to 30 days. We do not log search terms or referring URLs.",
+
   "热热传已在另一个标签页打开": "WarmDrop is open in another tab",
   "请在原标签页接收文件。关闭原标签页后，此页会自动接管。": "Use the original tab to receive files. This tab takes over when you close it.",
   "此网页已暂停接收": "Receiving is paused on the web",

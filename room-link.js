@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=webreceive1';
+import {t} from './i18n.js?v=firstfile1';
 // Codex / 2026-10-25. Signaling is separate from file traffic; host owns negotiation.
-import { apiURL } from './app-config.js?v=streamhash2';
+import { apiURL } from './app-config.js?v=firstfile1';
 const NEGOTIATION_WAIT = 30000;
 export const CONNECTION_BUILD = '0.8.1-lifetime1';
 // ufrag is included on candidate events but may be omitted from SDP candidate lines.
